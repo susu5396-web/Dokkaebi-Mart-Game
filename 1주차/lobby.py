@@ -6,7 +6,7 @@ from settings import (
     WIDTH, HEIGHT, LOBBY_ASSET_DIR, LOBBY_BACKGROUND, LOBBY_PANEL,
     LOBBY_STAGE, LOBBY_LOCKED, LOBBY_ACCOUNT, LOBBY_MUTED, FONT_PATH,
 )
-from records import format_time
+from grading import format_grade, rank_key
 from ui import NAVY, BLUE, inside, rounded_box as base_rounded_box, text_width, load_ui_image
 
 
@@ -220,25 +220,25 @@ class LobbyUI:
             self.text(f'스테이지 {stage}', rect[0] + rect[2] / 2, 393, 16,
                       BLUE if stage == self.ranking_stage else LOBBY_MUTED, center=True)
         self.art('crown_icon', (516, 338, 26, 24))
-        self.text('클리어 시간 랭킹', 550, 351, 20, max_width=220)
-        self.text('빠른 순 · 닉네임별 최고 기록', 641, 327, 12, LOBBY_MUTED, center=True)
+        self.text('장보기 등급 랭킹', 550, 351, 20, max_width=220)
+        self.text('등급 → 점수 → 정확도 → 시간', 641, 327, 12, LOBBY_MUTED, center=True)
         self.art('badge', (512, 294, 258, 25), stretch=True)
         self.text('순위', 535, 307, 12, center=True)
         self.text('닉네임', 615, 307, 12, center=True)
-        self.text('완료 시간', 722, 307, 12, center=True)
+        self.text('등급 / 점수', 722, 307, 12, center=True)
         rows = self.session.records.ranking(self.ranking_stage)
         pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
         self.ranking_page = min(self.ranking_page, pages - 1)
         start = self.ranking_page * RANK_PAGE_SIZE
-        for index, (name, elapsed) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
+        for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
             cy = 280 - (index - start) * 27
             color = BLUE if name == self.session.nickname else NAVY
             if name == self.session.nickname:
                 rounded_box((512, cy - 12, 258, 24), LOBBY_STAGE, 5)
-            rank = next(i + 1 for i, row in enumerate(rows) if row[1] == elapsed)
+            rank = next(i + 1 for i, row in enumerate(rows) if rank_key(row[1]) == rank_key(result))
             self.text(str(rank), 535, cy, 14, color, center=True, max_width=38)
             self.text(name, 615, cy, 14, color, center=True, max_width=100)
-            self.text(format_time(elapsed), 722, cy, 14, color, center=True)
+            self.text(format_grade(result), 722, cy, 14, color, center=True)
         if not rows:
             self.text('아직 완료 기록이 없어요', 641, 250, 15, LOBBY_MUTED, center=True)
             self.text('첫 기록에 도전해 보세요!', 641, 222, 13, LOBBY_MUTED, center=True)
@@ -248,7 +248,7 @@ class LobbyUI:
         rounded_box((515, 157, 251, 1), border, 0)
         best = self.session.records.best(self.ranking_stage, self.session.nickname)
         self.text('내 최고 기록', 519, 135, 14)
-        self.text(format_time(best) if best is not None else '미완료', 715, 135, 16, BLUE, center=True)
+        self.text(format_grade(best) if best is not None else '미완료', 715, 135, 16, BLUE, center=True)
 
     def draw_preview(self, mouse, ending=False):
         rounded_box((0, 0, WIDTH, HEIGHT), LOBBY_BACKGROUND, 0)

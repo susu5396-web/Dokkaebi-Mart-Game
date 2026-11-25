@@ -1,6 +1,7 @@
 """계산대 검사 안내와 한 판 종료 결과."""
 from market_art import box, VIEW_W
 from records import format_time
+from grading import format_grade
 
 RESULT_BUTTON = (VIEW_W / 2 - 190, 650, 380, 62)
 
@@ -8,26 +9,22 @@ RESULT_BUTTON = (VIEW_W / 2 - 190, 650, 380, 62)
 def draw_result(art, market):
     state = market.state
     if state.outcome is None:
-        if market.inspection_time <= 0:
-            return
-        box((65, 160, VIEW_W - 130, 250), (68, 91, 119))
-        box((69, 164, VIEW_W - 138, 242), (255, 248, 230))
-        art.text('장보기 목록과 일치하지 않습니다.', VIEW_W / 2, 260, 32, center=True)
-        art.text('시간은 계속 흐릅니다 / 수정 후 계산대로 돌아오거나 E로 재검사',
-                 VIEW_W / 2, 382, 21, center=True)
         return
     success = state.outcome == 'success'
     box((95, 200, VIEW_W - 190, 540), (92, 132, 167))
     box((100, 205, VIEW_W - 200, 530), (255, 248, 230))
     art.text(f'스테이지 {market.stage} 완료!' if success else '게임 오버 / 시간 초과', VIEW_W / 2, 265, 48, center=True)
     if success:
-        art.text(market.session.nickname, VIEW_W / 2, 344, 30, center=True, max_width=VIEW_W - 240)
-        art.text(f'완료 시간  {format_time(state.elapsed_ms)}', VIEW_W / 2, 411, 40, center=True)
+        result = state.result
+        art.text(f"{result['grade']} 등급 · {result['score']:.1f}점", VIEW_W / 2, 340, 48, center=True)
+        art.text(f"상품 {result['item_score']:.1f}/80  +  시간 {result['time_score']:.1f}/20",
+                 VIEW_W / 2, 402, 28, center=True)
+        art.text(f"목록 상품 {result['matched']}/{result['requested']}개 · 초과/목록 밖 {result['extra']}개",
+                 VIEW_W / 2, 445, 25, center=True)
+        art.text(f'제출 시간 {format_time(state.elapsed_ms)}', VIEW_W / 2, 486, 25, center=True)
         best = market.session.records.best(market.stage, market.session.nickname)
-        art.text(f'내 최고 기록  {format_time(best)}', VIEW_W / 2, 475, 29, center=True)
-        art.text('최고 기록 달성!' if market.new_record else '더 빠른 기록에 도전해 보세요!',
-                 VIEW_W / 2, 525, 28, center=True)
-        note = market.session.records.error or ('스테이지 2가 열렸습니다!' if market.stage == 1 else '스테이지별 랭킹에서 기록을 확인하세요!')
+        art.text('내 최고 기록  ' + format_grade(best), VIEW_W / 2, 528, 27, center=True)
+        note = market.session.records.error or ('스테이지 2가 열렸습니다!' if market.stage == 1 else '등급 랭킹에 기록했습니다!')
         art.text(note, VIEW_W / 2, 579, 23, center=True, max_width=VIEW_W - 240)
     else:
         art.text('제한 시간 안에 장보기를 마치지 못했어요.', VIEW_W / 2, 407, 30, center=True)
