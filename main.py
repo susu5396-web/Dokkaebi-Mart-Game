@@ -17,6 +17,7 @@ from session import Session
 from ui import NicknameUI, inside, load_ui_image, FIELD, CONFIRM, BACK
 from lobby import LobbyUI
 from market import Market
+from market_preparation import Preparation
 from market_art import SCREEN_W, SCREEN_H
 
 WINDOW_W, WINDOW_H = 950, 622
@@ -48,6 +49,7 @@ class Game:
         self.scale = 1.0
         self.mouse = (-1, -1)
         self.market = None
+        self.preparation = None
         self.animate_transitions = animate_transitions
         self.fade_phase = None
         self.fade_time = 0.0
@@ -67,7 +69,7 @@ class Game:
     def configure_renderer(self, stage=None):
         renderer = pico2d.open_canvas.__globals__['renderer']
         pico2d.SDL_RenderSetViewport(renderer, None)
-        is_stage = self.scene == 'stage' if stage is None else stage
+        is_stage = self.scene in ('stage', 'preparation') if stage is None else stage
         if is_stage:
             pico2d.SDL_RenderSetLogicalSize(renderer, SCREEN_W, SCREEN_H)
         else:
@@ -109,15 +111,18 @@ class Game:
 
     def commit_transition(self):
         self.nickname_ui.focus(False)
-        if self.scene == 'stage' and self.pending_scene == 'lobby':
+        if self.scene in ('stage', 'preparation') and self.pending_scene == 'lobby':
             self.session.selected_stage = None
         self.scene = self.pending_scene
         self.pending_scene = None
+        if self.scene == 'preparation':
+            self.preparation = Preparation()
         if self.scene == 'stage':
             if self.market is None:
                 self.market = Market(self.session)
             else:
-                self.market.reset()
+                self.market.reset(charges=self.preparation.reward if self.preparation is not None and self.preparation.done else 1)
+            self.preparation = None
         self.configure_renderer()
         if self.scene == "nickname":
             self.nickname_ui.value = ""
@@ -134,12 +139,15 @@ class Game:
     def handle_events(self, events):
         # 화면 전환보다 종료를 우선하고, 전환 프레임의 잔여 입력은 소비한다.
         if any(e.type == pico2d.SDL_QUIT or (
-            self.scene != 'stage' and e.type == pico2d.SDL_KEYDOWN and e.key.keysym.sym == pico2d.SDLK_ESCAPE
+            self.scene not in ('stage', 'preparation') and e.type == pico2d.SDL_KEYDOWN and e.key.keysym.sym == pico2d.SDLK_ESCAPE
         ) for e in events):
             self.running = False
             return
         for event in events:
             if self.pending_scene is not None or self.fade_phase is not None or not self.running:
+                continue
+            if self.scene == 'preparation':
+                self.request_scene(self.preparation.handle(event))
                 continue
             if self.scene == 'stage':
                 self.request_scene(self.market.handle(event))
@@ -196,6 +204,9 @@ class Game:
             elif self.fade_phase == 'in' and self.fade_time >= FADE_IN:
                 self.fade_phase = None
             return
+        if self.scene == 'preparation':
+            self.preparation.update(dt)
+            return
         if self.scene == 'stage':
             self.market.update(dt)
             return
@@ -224,6 +235,8 @@ class Game:
             self.nickname_ui.draw(*self.mouse)
         elif self.scene == "lobby":
             self.lobby.draw(self.mouse)
+        elif self.scene == 'preparation':
+            self.preparation.draw(self.market.art, self.session.selected_stage or 1)
         elif self.scene == 'stage':
             self.market.draw()
         else:

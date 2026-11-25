@@ -32,12 +32,12 @@ class Market:
         self.cart_sprite = CartSprite()
         self.reset()
 
-    def reset(self):
+    def reset(self, charges=1):
         self.state, self.actor, self.hud = MarketState(), Actor(), MarketHUD()
         self.state.cart.owner = self.actor
         self.state.cart.follow(self.actor)
         self.warning = ProximityWarning()
-        self.tteok = TteokSupply()
+        self.tteok = TteokSupply(charges)
         self.keys = set()
         self.shelf = None
         self.message, self.message_time = '', 0
@@ -260,7 +260,7 @@ class Market:
             self.checkout_inside = inside
         if self.state.outcome is None:
             for enemy in self.dokkaebi:
-                enemy.update(dt, self.actor, self.dokkaebi, self.tteok.dropped)
+                enemy.update(dt, self.actor, self.dokkaebi)
                 if (hypot(enemy.x - self.actor.x, enemy.y - self.actor.y) <= STEAL_RANGE
                         and clear_path((enemy.x, enemy.y), (self.actor.x, self.actor.y))):
                     self.steal_cart(enemy)
@@ -278,7 +278,7 @@ class Market:
         else:
             draw_world(self.art, self.actor, self.sprite, self.dokkaebi, self.dokkaebi_sprite,
                        self.message, stage=self.stage, cart=self.cart, cart_sprite=self.cart_sprite,
-                       dropped_tteok=self.tteok.dropped, recoverable=self.recoverable_enemy())
+                       recoverable=self.recoverable_enemy())
         self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
         self.art.draw(f'week3/ui/baram_tteok_count_{self.tteok.remaining}',
                       (392, 30, 260, 66), trim=True)

@@ -155,7 +155,7 @@ class LobbyUI:
             elif self.session.selected_stage == 2 and not self.session.stage2_unlocked:
                 self.message = "1단계를 완료하면 선택할 수 있습니다."
             else:
-                return "stage"
+                return "preparation"
         elif self.development_mode and inside(x, y, PREVIEW):
             return "ending"
         return None

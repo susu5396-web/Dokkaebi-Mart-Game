@@ -16,14 +16,14 @@ class DroppedTteok:
 
 
 class TteokSupply:
-    def __init__(self):
-        self.remaining = 3
-        self.dropped = []
+    """미니게임 보상으로 정해지는 퇴치 횟수. 명중했을 때만 소모한다."""
+    def __init__(self, count=1):
+        if type(count) is not int or not 1 <= count <= 5:
+            raise ValueError('바람떡 초기 수량은 1~5개여야 합니다.')
+        self.remaining = count
 
-    def use(self, actor):
+    def spend(self):
         if self.remaining == 0:
             return False
-        color = ('white', 'green', 'pink')[3 - self.remaining]
-        self.dropped.append(DroppedTteok(actor.x, actor.y, color))
         self.remaining -= 1
         return True
