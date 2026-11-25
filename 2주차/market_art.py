@@ -7,6 +7,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / 'assets'
+WEEK3_ASSETS = ROOT.parent / '3주차' / 'assets'
 SCREEN_W, SCREEN_H = 1467, 960
 VIEW_W, VIEW_H = 1047, 890
 INK = (40, 61, 83)
@@ -34,11 +35,11 @@ class Art:
 
     def image(self, name):
         if name not in self.images:
-            path = ASSETS / (name + '.png')
+            path = (WEEK3_ASSETS / name[6:] if name.startswith('week3/') else ASSETS / name).with_suffix('.png')
             self.images[name] = p.load_image(str(path))
             p.SDL_SetTextureScaleMode(self.images[name].texture, p.SDL_ScaleModeLinear)
             with Image.open(path) as im:
-                if name.startswith(('icons/', 'ui/')):
+                if name.startswith(('icons/', 'ui/', 'week3/ui/')):
                     self.sources[name] = im.convert('RGBA')
                 # 생성 PNG의 거의 투명한 외곽 점 때문에 매대 크기가 줄지 않게 한다.
                 self.bounds[name] = (im.getchannel('A').point(lambda alpha: 255 if alpha > 128 else 0).getbbox()
