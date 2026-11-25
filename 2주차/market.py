@@ -33,7 +33,8 @@ class Market:
 
     def reset(self):
         self.state, self.actor, self.hud = MarketState(), Actor(), MarketHUD()
-        self.cart = Cart(self.actor)
+        self.state.cart.owner = self.actor
+        self.state.cart.follow(self.actor)
         self.warning = ProximityWarning()
         self.tteok = TteokSupply()
         self.keys = set()
@@ -46,6 +47,10 @@ class Market:
         self.checkout_inside = False
         self.differences = []
         self.inspection_time = 0
+
+    @property
+    def cart(self):
+        return self.state.cart
 
     def preload(self):
         # 원본 PNG와 축소 텍스처를 첫 게임 입장 전에 캐시에 준비한다.
@@ -70,7 +75,8 @@ class Market:
             self.actor.x, self.actor.y = old
             self.actor.direction = old_direction
             return False
-        self.cart.reset(self.actor)
+        if self.cart is not None:
+            self.cart.reset(self.actor)
         return True
 
     def repel(self):
@@ -210,7 +216,8 @@ class Market:
             if not self.player_path_clear(old):
                 self.actor.x, self.actor.y = old
                 self.actor.moving = False
-            self.cart.follow(self.actor)
+            if self.cart is not None:
+                self.cart.follow(self.actor)
             inside = self.actor.at_checkout()
             if inside and not self.checkout_inside:
                 self.inspect_cart()

@@ -1,6 +1,8 @@
 """화면과 독립된 한 판의 상품 배치 및 카트 데이터."""
 import random
 from catalog import PRODUCTS, GROUPS
+from market_cart import Cart
+from market_world import Actor
 
 
 class MarketState:
@@ -21,17 +23,26 @@ class MarketState:
         self.required = dict.fromkeys(selected, 1)
         for pid in rng.sample(selected, rng.randint(7, 8) - len(selected)):
             self.required[pid] += 1
-        self.inventory = {}
+        self.cart = Cart(Actor())
         self.remaining = 240.0
         self.time_limit = self.remaining
         self.outcome = None
+
+    @property
+    def inventory(self):
+        return self.cart.inventory if self.cart is not None else {}
+
+    @inventory.setter
+    def inventory(self, value):
+        if self.cart is not None:
+            self.cart.inventory = value
 
     @property
     def elapsed_ms(self):
         return round((self.time_limit - self.remaining) * 100) * 10
 
     def add(self, pid):
-        if self.outcome is None and pid in PRODUCTS:
+        if self.outcome is None and self.cart is not None and pid in PRODUCTS:
             self.inventory[pid] = self.inventory.get(pid, 0) + 1
 
     def discard(self, pid):
@@ -46,6 +57,8 @@ class MarketState:
             return []
         if self.remaining <= 0:
             self.outcome = 'timeout'
+            return []
+        if self.cart is None:
             return []
         differences = []
         for pid in dict.fromkeys((*self.required, *self.inventory)):
