@@ -1,7 +1,8 @@
 """월드와 매대의 시각 표현. 입력과 수량 변경은 장면에서 처리한다."""
+from types import SimpleNamespace
 from catalog import CATEGORIES, PRODUCTS
 from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
-from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera
+from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera, CART_DEPOT
 
 
 def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None, dropped_tteok=()):
@@ -26,17 +27,30 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     x, y, w, h = CHECKOUT
     art.draw('environment/checkout', (x - cx, y - cy, w, h), trim=True)
     art.text('계산대 / 도착 시 자동 검사', x + w / 2 - cx, y + h + 24 - cy, 23, center=True)
+    if cart_sprite is not None:
+        dx, dy = CART_DEPOT
+        box((dx - cx - 65, dy - cy - 60, 130, 120), (207, 220, 219))
+        for offset in (-22, 0, 22):
+            cart_sprite.draw(SimpleNamespace(direction='up'), dx + offset - cx, dy - cy)
+        art.text('카트 보관소 [R]', dx - cx, dy + 85 - cy, 23, center=True)
     for tteok in dropped_tteok:
         art.draw('week3/items/baram_tteok/baram_tteok_' + tteok.color,
                  (tteok.x - cx - 22, tteok.y - cy - 16, 44, 32), trim=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
     if cart is not None and cart_sprite is not None:
         actors.append((cart, cart_sprite))
+    if cart_sprite is not None:
+        actors.extend((enemy.cart, cart_sprite) for enemy in dokkaebi if enemy.cart is not None)
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
         sheet.draw(character, character.x - cx, character.y - cy)
-        if getattr(character, "stolen_pid", None) is not None:
-            art.text(f"도난 {character.escape_in:.1f}초", character.x - cx, character.y - cy - 80,
-                     23, (180, 48, 39), center=True)
+    for enemy in dokkaebi:
+        if enemy.phase != 'active':
+            continue
+        label = (f'먹는 중 {enemy.eating_in:.1f}초' if enemy.behavior == 'eat' else
+                 '바람떡으로 이동 중' if enemy.behavior == 'lure' else
+                 '도난 카트 [R 회수]' if enemy.cart is not None else '')
+        if label:
+            art.text(label, enemy.x - cx, enemy.y - cy - 82, 21, (180, 48, 39), center=True)
     if message:
         box((40, 145, VIEW_W - 80, 50), (255, 248, 230))
         art.text(message, VIEW_W / 2, 170, 25, center=True, max_width=VIEW_W - 110)
@@ -46,7 +60,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         art.text(f'E  {CATEGORIES[nearby[0]]} 매대 살펴보기', VIEW_W / 2, VIEW_H - 45, 23, center=True)
     clip()
     box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
-    art.text('WASD / 방향키 이동   Shift 달리기   E 매대 보기   R 도깨비 퇴치', 24, VIEW_H + 21, 23)
+    art.text('WASD / 방향키 이동   Shift 달리기   E 매대 보기   R 카트 회수 / 꺼내기', 24, VIEW_H + 21, 23)
     art.text('계산대 도착: 검사   E: 재검사 / 매대 보기   Space: 바람떡   Esc: 로비', 24, VIEW_H + 51, 21)
 
 
@@ -70,4 +84,4 @@ def draw_shelf(art, state, category, section, message):
     clip()
     box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
     art.text('W/S 또는 위/아래 방향키: 한 번에 한 칸 이동', 24, VIEW_H + 20, 26)
-    art.text('상품 클릭: 담기   R: 퇴치   Space: 바람떡   E / Esc: 탑뷰', 24, VIEW_H + 51, 26)
+    art.text('상품 클릭: 담기   R: 카트 회수   Space: 바람떡   E / Esc: 탑뷰', 24, VIEW_H + 51, 26)

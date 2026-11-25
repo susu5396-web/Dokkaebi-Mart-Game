@@ -1,7 +1,7 @@
 """요구 목록은 표시 전용이며 카트 슬롯만 버리기를 처리한다."""
 from catalog import CATEGORIES, PRODUCTS
 from market_art import box, VIEW_W, SCREEN_H
-from market_world import SHELVES, WORLD_W, WORLD_H, contains
+from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
 
 MAP_RECT = (VIEW_W + 12, 12, 396, 260)
 LIST_RECT = (VIEW_W + 12, 280, 396, 322)
@@ -61,6 +61,8 @@ class MarketHUD:
             art.text(CATEGORIES[i], rx + rw / 2, 83, 21, center=True)
             for divider in range(1, 4):
                 box((rx + 3, ry + rh * divider / 4, rw - 6, 2), (155, 180, 157))
+        depot_x, depot_y = mx + CART_DEPOT[0] / WORLD_W * mw, my + CART_DEPOT[1] / WORLD_H * mh
+        box((depot_x - 5, depot_y - 5, 10, 10), (30, 150, 110))
         px, py = mx + actor.x / WORLD_W * mw, my + actor.y / WORLD_H * mh
         box((px - 7.5, py - 7.5, 15, 15), (255, 255, 255))
         box((px - 5, py - 5, 10, 10), (30, 100, 221))

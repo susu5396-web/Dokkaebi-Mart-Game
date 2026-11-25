@@ -12,7 +12,7 @@ from market_warning import ProximityWarning
 from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
     PLAYER_RADIUS, ENEMY_RADIUS, STEAL_RANGE)
-from market_hud import MarketHUD, MAP_RECT
+from market_hud import MarketHUD
 from market_view import draw_world, draw_shelf, product_slots
 from market_result import draw_result, RESULT_BUTTON
 from session import Session
@@ -268,7 +268,7 @@ class Market:
                        self.message, stage=self.stage, cart=self.cart, cart_sprite=self.cart_sprite,
                        dropped_tteok=self.tteok.dropped)
         self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
-            self.art.draw(f'week3/ui/baram_tteok_count_{self.tteok.remaining}',
+        self.art.draw(f'week3/ui/baram_tteok_count_{self.tteok.remaining}',
                       (392, 30, 260, 66), trim=True)
         if self.state.outcome is None and self.warning.visible:
             self.art.draw('week3/ui/dokkaebi_warning', (VIEW_W - 260, 16, 240, 125), trim=True)
