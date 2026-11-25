@@ -39,6 +39,7 @@ class Market:
         self.warning = ProximityWarning()
         self.tteok = TteokSupply(charges)
         self.keys = set()
+        self.loose_carts = []
         self.shelf = None
         self.message, self.message_time = '', 0
         self.stage = self.session.selected_stage or 1
@@ -94,6 +95,31 @@ class Market:
         self.message = '카트를 빼앗겼습니다! 가까이에서 R로 회수하거나 보관소로 가세요.'
         self.message_time = 3
         return True
+
+    def repel(self):
+        if self.state.outcome is not None:
+            return
+        self.message_time = 2
+        if self.tteok.remaining == 0:
+            self.message = '바람떡이 없습니다.'
+            return
+        candidates = [enemy for enemy in self.dokkaebi if enemy.phase == 'active'
+                      and hypot(enemy.x - self.actor.x, enemy.y - self.actor.y) <= 220
+                      and clear_path((self.actor.x, self.actor.y), (enemy.x, enemy.y))]
+        if not candidates:
+            self.message = '가까이에 퇴치할 도깨비가 없습니다. 바람떡은 유지됩니다.'
+            return
+        enemy = min(candidates, key=lambda e: hypot(e.x - self.actor.x, e.y - self.actor.y))
+        if enemy.cart is not None:
+            cart, enemy.cart = enemy.cart, None
+            cart.owner = None
+            # 도깨비 중심은 이동 가능한 위치이므로 매대 너머에 떨어지지 않는다.
+            cart.x, cart.y = enemy.x, enemy.y
+            self.loose_carts.append(cart)
+        if enemy.banish():
+            self.tteok.spend()
+            self.message = f'도깨비 퇴치! 남은 바람떡 {self.tteok.remaining}개 / 남겨진 카트는 R로 회수'
+            self.warning.update(0, self.actor, self.dokkaebi)
 
     def recoverable_enemy(self):
         if self.cart is not None:
@@ -176,11 +202,7 @@ class Market:
                 else:
                     return 'lobby'
             elif key == p.SDLK_SPACE and key not in previous:
-                if self.tteok.use(self.actor):
-                    self.message = f'바람떡을 놓았습니다. 남은 수량: {self.tteok.remaining}'
-                else:
-                    self.message = '바람떡이 없습니다.'
-                self.message_time = 2
+                self.repel()
             elif key == p.SDLK_r and key not in previous:
                 self.interact_cart()
             elif key == p.SDLK_e:

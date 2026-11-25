@@ -129,6 +129,12 @@ class Dokkaebi:
             return False
         if self.cart is not None:
             return False
+        if self.lure is not None and self.lure.eater is self:
+            self.lure.eater = None
+        self.lure = None
+        self.eating_in = 0
+        self.pause_in = 0
+        self.behavior = 'chase'
         self.phase = 'vanishing'
         self.respawn_in = RESPAWN_DELAY
         self.moving = False
