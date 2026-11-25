@@ -1,5 +1,4 @@
 """장보기 장면의 입력 및 수명 관리."""
-import random
 from math import hypot
 import pico2d as p
 from catalog import PRODUCTS
@@ -11,7 +10,7 @@ from market_cart import Cart, CartSprite
 from market_warning import ProximityWarning
 from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
-    PLAYER_RADIUS, ENEMY_RADIUS, ATTACK_RANGE, STEAL_RANGE, ESCAPE_DELAY)
+    PLAYER_RADIUS, ENEMY_RADIUS, STEAL_RANGE)
 from market_hud import MarketHUD, MAP_RECT
 from market_view import draw_world, draw_shelf, product_slots
 from market_result import draw_result, RESULT_BUTTON
@@ -43,7 +42,7 @@ class Market:
         self.stage = self.session.selected_stage or 1
         self.dokkaebi = spawn_dokkaebi(self.stage)
         self.new_record = False
-        self.attack_in = 0
+        self.theft_grace = 0
         self.checkout_inside = False
         self.differences = []
         self.inspection_time = 0
@@ -79,26 +78,20 @@ class Market:
             self.cart.reset(self.actor)
         return True
 
-    def repel(self):
-        if self.attack_in > 0:
-            return
-        self.attack_in = .5
-        count = 0
-        recovered = 0
-        for enemy in self.dokkaebi:
-            if (enemy.phase == 'active' and hypot(enemy.x - self.actor.x, enemy.y - self.actor.y) <= ATTACK_RANGE
-                    and clear_path((self.actor.x, self.actor.y), (enemy.x, enemy.y))):
-                if enemy.stolen_pid is not None:
-                    self.state.add(enemy.stolen_pid)
-                    recovered += 1
-                count += enemy.banish()
-        self.message = f'도깨비 {count}마리 퇴치! 5초 후 다시 나타납니다.' if count else '가까이에 퇴치할 도깨비가 없습니다.'
-        if recovered:
-            self.message += f' 물건 {recovered}개를 되찾았어요.'
-        self.message_time = 2
-        if count:
-            self.shelf = None
-            self.keys.clear()
+    def steal_cart(self, enemy):
+        if (self.cart is None or enemy.cart is not None or self.theft_grace > 0
+                or enemy.phase != 'active' or enemy.behavior != 'chase'):
+            return False
+        enemy.cart = self.cart
+        enemy.cart.owner = enemy
+        self.state.cart = None
+        enemy.cart.follow(enemy)
+        enemy.path.clear()
+        enemy.repath_in = 0
+        self.hud.offset = 0
+        self.message = '카트를 빼앗겼습니다! 가까이에서 R로 회수하거나 보관소로 가세요.'
+        self.message_time = 3
+        return True
 
     def inspect_cart(self):
         if self.shelf or not self.actor.at_checkout() or self.state.outcome is not None:
@@ -202,7 +195,7 @@ class Market:
             for enemy in self.dokkaebi:
                 enemy.moving = False
             return
-        self.attack_in = max(0, self.attack_in - dt)
+        self.theft_grace = max(0, self.theft_grace - dt)
         self.inspection_time = max(0, self.inspection_time - dt)
         self.message_time -= dt
         if self.message_time <= 0:
@@ -225,17 +218,11 @@ class Market:
         if self.state.outcome is None:
             for enemy in self.dokkaebi:
                 enemy.update(dt, self.actor, self.dokkaebi)
-                if (enemy.phase == 'active' and enemy.stolen_pid is None and self.state.inventory
-                        and hypot(enemy.x - self.actor.x, enemy.y - self.actor.y) <= STEAL_RANGE
+                if (hypot(enemy.x - self.actor.x, enemy.y - self.actor.y) <= STEAL_RANGE
                         and clear_path((enemy.x, enemy.y), (self.actor.x, self.actor.y))):
-                    pid = random.choice(list(self.state.inventory))
-                    self.state.discard(pid)
-                    enemy.stolen_pid = pid
-                    enemy.escape_in = ESCAPE_DELAY
-                    enemy.path.clear()
-                    enemy.repath_in = 0
-                    self.message = PRODUCTS[pid].name + ' 1개 도난! 5초 안에 R로 되찾으세요.'
-                    self.message_time = 3
+                    self.steal_cart(enemy)
+                if enemy.cart is not None:
+                    enemy.cart.follow(enemy)
 
         self.warning.update(dt, self.actor, self.dokkaebi)
 

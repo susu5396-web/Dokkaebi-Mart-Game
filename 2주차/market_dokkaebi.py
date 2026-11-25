@@ -11,9 +11,7 @@ RADIUS = 43
 PLAYER_RADIUS = 63
 ENEMY_RADIUS = 57
 FOLLOW_DISTANCE = PLAYER_RADIUS + ENEMY_RADIUS
-ATTACK_RANGE = 180
 STEAL_RANGE = FOLLOW_DISTANCE + 12
-ESCAPE_DELAY = 5.0
 RESPAWN_DELAY = 5.0
 VANISH_DURATION = .6
 REPATH_INTERVAL = .25
@@ -118,15 +116,15 @@ class Dokkaebi:
 
     phase: str = 'active'
     respawn_in: float = 0
-    stolen_pid: str | None = None
-    escape_in: float = 0
+    cart: object = None
+    behavior: str = 'chase'
     home_den: tuple = DOKKAEBI_DEN
 
     def banish(self):
         if self.phase != 'active':
             return False
-        self.stolen_pid = None
-        self.escape_in = 0
+        if self.cart is not None:
+            return False
         self.phase = 'vanishing'
         self.respawn_in = RESPAWN_DELAY
         self.moving = False
@@ -184,12 +182,8 @@ class Dokkaebi:
 
     def update(self, dt, target, others=()):
         elapsed = max(0, dt)
-        fleeing = self.phase == 'active' and self.stolen_pid is not None
-        if fleeing:
-            self.escape_in = max(0, self.escape_in - elapsed)
-            if self.escape_in <= 1e-6:
-                self.banish()
-                return
+        fleeing = self.phase == 'active' and self.cart is not None
+        self.behavior = 'flee' if fleeing else 'chase'
         if self.phase != 'active':
             self.respawn_in = max(0, self.respawn_in - elapsed)
             if self.respawn_in <= RESPAWN_DELAY - VANISH_DURATION:
@@ -278,8 +272,8 @@ class DokkaebiSprite:
         if actor.phase == 'hidden':
             return
         direction = {'down': 0, 'right': 1, 'left': 1, 'up': 2}[actor.direction]
-        row = direction + (9 if actor.stolen_pid is not None else 3 if actor.moving else 0)
-        column = int(actor.animation) % (6 if actor.moving or actor.stolen_pid is not None else 4)
+        row = direction + (9 if actor.cart is not None else 3 if actor.moving else 0)
+        column = int(actor.animation) % (6 if actor.moving or actor.cart is not None else 4)
         texture = self.image.texture
         if actor.phase == 'vanishing':
             row = 12
