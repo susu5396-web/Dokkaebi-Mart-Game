@@ -4,7 +4,7 @@ from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera
 
 
-def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None):
+def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None, dropped_tteok=()):
     cx, cy = camera(actor, VIEW_W, VIEW_H)
     clip((0, 0, VIEW_W, VIEW_H))
     tile = 400
@@ -26,6 +26,9 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     x, y, w, h = CHECKOUT
     art.draw('environment/checkout', (x - cx, y - cy, w, h), trim=True)
     art.text('계산대 / 도착 시 자동 검사', x + w / 2 - cx, y + h + 24 - cy, 23, center=True)
+    for tteok in dropped_tteok:
+        art.draw('week3/items/baram_tteok/baram_tteok_' + tteok.color,
+                 (tteok.x - cx - 22, tteok.y - cy - 16, 44, 32), trim=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
     if cart is not None and cart_sprite is not None:
         actors.append((cart, cart_sprite))
@@ -44,7 +47,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     clip()
     box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
     art.text('WASD / 방향키 이동   Shift 달리기   E 매대 보기   R 도깨비 퇴치', 24, VIEW_H + 21, 23)
-    art.text('계산대 도착: 검사   E: 재검사 / 매대 보기   Esc: 로비', 24, VIEW_H + 51, 21)
+    art.text('계산대 도착: 검사   E: 재검사 / 매대 보기   Space: 바람떡   Esc: 로비', 24, VIEW_H + 51, 21)
 
 
 def product_slots():
@@ -67,4 +70,4 @@ def draw_shelf(art, state, category, section, message):
     clip()
     box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
     art.text('W/S 또는 위/아래 방향키: 한 번에 한 칸 이동', 24, VIEW_H + 20, 26)
-    art.text('상품 클릭: 담기   R: 도깨비 퇴치   E / Esc: 탑뷰', 24, VIEW_H + 51, 26)
+    art.text('상품 클릭: 담기   R: 퇴치   Space: 바람떡   E / Esc: 탑뷰', 24, VIEW_H + 51, 26)
