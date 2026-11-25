@@ -66,28 +66,23 @@ class RulesTests(unittest.TestCase):
         self.assertTrue(can_stand(actor.x, actor.y))
         self.assertEqual(actor.x, 100)
 
-    def test_checkout_requires_exact_products_and_quantities(self):
+    def test_checkout_finishes_with_missing_products_and_freezes_score(self):
         state = MarketState(3)
         pid = next(iter(state.required))
-        state.inventory = dict(state.required)
-        state.inventory[pid] -= 1
-        self.assertEqual(state.checkout(), [(pid, 1)])
-        self.assertIsNone(state.outcome)
-        state.add(pid)
-        extra = next(item for item in PRODUCTS if item not in state.required)
-        state.add(extra)
-        self.assertEqual(state.checkout(), [(extra, -1)])
-        state.discard(extra)
-        state.add(pid)
-        self.assertEqual(state.checkout(), [(pid, -1)])
-        state.discard(pid)
+        state.inventory = {pid: 1}
         self.assertEqual(state.checkout(), [])
         self.assertEqual(state.outcome, 'success')
+        self.assertEqual(state.result['matched'], 1)
+        original = dict(state.result)
+        inventory = dict(state.inventory)
         remaining = state.remaining
         state.update(5)
-        state.add(extra)
+        state.add(pid)
+        state.discard(pid)
+        state.checkout()
+        self.assertEqual(state.result, original)
         self.assertEqual(state.remaining, remaining)
-        self.assertEqual(state.inventory, state.required)
+        self.assertEqual(state.inventory, inventory)
 
     def test_timeout_prevents_success(self):
         state = MarketState(3)
@@ -98,8 +93,10 @@ class RulesTests(unittest.TestCase):
 
     def test_checkout_proximity(self):
         self.assertFalse(Actor().at_checkout())
-        self.assertTrue(Actor(x=350, y=2100).at_checkout())
-        self.assertFalse(Actor(x=450, y=2100).at_checkout())
+        self.assertFalse(Actor(x=100, y=2100).at_checkout())
+        self.assertFalse(Actor(x=350, y=2100).at_checkout())
+        self.assertTrue(Actor(x=350, y=2400).at_checkout())
+        self.assertFalse(Actor(x=450, y=2400).at_checkout())
 
     def test_timer_warning_boundary(self):
         from market_hud import timer_color
@@ -134,43 +131,39 @@ class SceneTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.game.session.records = RecordBook(Path(temporary.name) / 'rankings.json')
 
-    def test_checkout_retry_records_and_stage_unlock(self):
+    def test_empty_submission_records_grade_and_unlocks_stage(self):
         game = self.game
-        game.session.reset()
         game.session.login('기록테스트')
         game.session.selected_stage = 1
         game.request_scene('stage')
         game.apply_transition()
         market = game.market
-        market.actor.x, market.actor.y = 350, 2100
+        market.actor.x, market.actor.y = 100, 2100
         market.update(.01)
-        self.assertTrue(market.differences)
         self.assertIsNone(market.state.outcome)
-        self.assertIsNone(game.session.records.best(1, '기록테스트'))
-        remaining = market.state.remaining
-        market.update(.5)
-        self.assertLess(market.state.remaining, remaining)
-        market.state.inventory = dict(market.state.required)
-        self.key(self.p.SDLK_e)
+        market.actor.x, market.actor.y = 350, 2400
+        market.update(.01)
         self.assertEqual(market.state.outcome, 'success')
-        self.assertEqual(game.session.records.best(1, '기록테스트'), 510)
+        result = game.session.records.best(1, '기록테스트')
+        self.assertEqual(result['grade'], 'D')
+        self.assertEqual(result['elapsed_ms'], 20)
         self.assertTrue(game.session.stage2_unlocked)
         market.inspect_cart()
         market.update(1)
-        self.assertEqual(game.session.records.best(1, '기록테스트'), 510)
+        self.assertEqual(game.session.records.best(1, '기록테스트'), result)
         game.draw()
         self.key(self.p.SDLK_RETURN)
         self.assertEqual(game.scene, 'lobby')
+        game.draw()
         game.session.choose_stage(2)
         game.request_scene('stage')
         game.apply_transition()
-        market.actor.x, market.actor.y = 350, 2100
         market.state.inventory = dict(market.state.required)
+        market.actor.x, market.actor.y = 350, 2400
         market.update(.01)
-        self.assertEqual(game.session.records.best(2, '기록테스트'), 10)
-        self.key(self.p.SDLK_RETURN)
-        self.assertEqual(game.scene, 'lobby')
+        self.assertEqual(game.session.records.best(2, '기록테스트')['grade'], 'S')
         game.draw()
+        self.key(self.p.SDLK_RETURN)
         game.session.reset()
 
     def test_timeout_has_no_record_and_accepts_result_button(self):
@@ -270,7 +263,7 @@ class SceneTests(unittest.TestCase):
         self.assertIs(enemy.cart, original)
         self.assertEqual(enemy.phase, 'active')
         self.assertEqual(original.inventory, {pid: 2})
-        market.actor.x, market.actor.y = 350, 2100
+        market.actor.x, market.actor.y = 350, 2400
         market.inspect_cart()
         self.assertIsNone(market.state.outcome)
         enemy.x, enemy.y = 2100, 100
@@ -310,8 +303,8 @@ class SceneTests(unittest.TestCase):
         original = market.cart
         market.steal_cart(market.dokkaebi[0])
         enemy = market.dokkaebi[0]
-        market.actor.x, market.actor.y = 460, 2100
-        enemy.x, enemy.y, enemy.direction = 600, 2100, 'left'
+        market.actor.x, market.actor.y = 460, 2400
+        enemy.x, enemy.y, enemy.direction = 600, 2400, 'left'
         enemy.cart.follow(enemy)
         market.interact_cart()
         self.assertIs(market.cart, original)

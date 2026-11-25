@@ -14,7 +14,7 @@ class DokkaebiTests(unittest.TestCase):
             for enemy in enemies:
                 self.assertTrue(can_stand(enemy.x, enemy.y))
                 self.assertGreater(enemy.x, 2000)
-                self.assertIn(enemy.y, (100, 2140))
+                self.assertIn(enemy.y, (100, 2440))
         enemy = Dokkaebi(2100, 500)
         enemy.update(.05, Actor(x=2100, y=1000))
         self.assertAlmostEqual(enemy.y - 500, 345 * .05)
@@ -35,7 +35,7 @@ class DokkaebiTests(unittest.TestCase):
 
     def test_chase_round_shelf_and_checkout(self):
         enemy = spawn_dokkaebi(1)[0]
-        for target in (Actor(x=100, y=1000), Actor(x=350, y=2100), Actor(x=500, y=2190)):
+        for target in (Actor(x=100, y=1000), Actor(x=350, y=2400), Actor(x=500, y=2490)):
             for _ in range(1400):
                 before = enemy.x, enemy.y
                 enemy.update(.05, target)
