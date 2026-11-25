@@ -1,5 +1,4 @@
 """계산대 검사 안내와 한 판 종료 결과."""
-from catalog import PRODUCTS
 from market_art import box, VIEW_W
 from records import format_time
 
@@ -13,14 +12,7 @@ def draw_result(art, market):
             return
         box((65, 160, VIEW_W - 130, 250), (68, 91, 119))
         box((69, 164, VIEW_W - 138, 242), (255, 248, 230))
-        art.text('검사 실패 / 상품과 수량을 다시 확인해 주세요', VIEW_W / 2, 199, 30, center=True)
-        missing = sum(max(0, delta) for _, delta in market.differences)
-        extra = sum(max(0, -delta) for _, delta in market.differences)
-        art.text(f'부족 {missing}개 / 초과/불필요 {extra}개', VIEW_W / 2, 242, 25, center=True)
-        for index, (pid, delta) in enumerate(market.differences[:3]):
-            detail = f'{delta}개 부족' if delta > 0 else f'{-delta}개 빼기'
-            art.text(f'{PRODUCTS[pid].name} : {detail}', VIEW_W / 2, 281 + index * 30,
-                     23, center=True, max_width=VIEW_W - 170)
+        art.text('장보기 목록과 일치하지 않습니다.', VIEW_W / 2, 260, 32, center=True)
         art.text('시간은 계속 흐릅니다 / 수정 후 계산대로 돌아오거나 E로 재검사',
                  VIEW_W / 2, 382, 21, center=True)
         return

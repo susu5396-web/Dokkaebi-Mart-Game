@@ -6,8 +6,7 @@ from math import hypot, cos, sin, atan2, tau
 from market_balance import movement_speed
 from market_tteok import LURE_RADIUS, EATING_SECONDS, EAT_DISTANCE
 
-from market_world import (SHELVES, CHECKOUT, can_stand, DOKKAEBI_DEN,
-                          DOKKAEBI_SPEED, DOKKAEBI_FLEE_SPEED, dokkaebi_dens)
+from market_world import SHELVES, CHECKOUT, can_stand, DOKKAEBI_DEN, dokkaebi_dens
 
 RADIUS = 43
 PLAYER_RADIUS = 63

@@ -73,8 +73,8 @@ class MarketHUD:
             color = (210, 54, 45) if enemy.cart is not None else (126, 67, 170)
             box((gx - 7, gy - 7, 14, 14), (255, 255, 255))
             box((gx - 5, gy - 5, 10, 10), color)
-        art.text('파랑: 플레이어   보라: 도깨비   빨강: 도주 중',
-                 VIEW_W + 210, 249, 18, center=True)
+        art.text('파랑: 플레이어  보라: 도깨비  빨강: 도난  초록: 보관소',
+                 VIEW_W + 210, 249, 16, center=True)
         art.draw('ui/shopping_list_panel', LIST_RECT, trim=True, fit=False)
         art.text('장보기 목록', VIEW_W + 230, 318, 31, center=True)
         x, y, w, h = LIST_RECT
