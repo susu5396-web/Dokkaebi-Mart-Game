@@ -75,14 +75,18 @@ class Week3Tests(unittest.TestCase):
                     if enemy.behavior == 'eat':
                         break
                 self.assertEqual(enemy.behavior, 'eat')
-                self.assertFalse(food)
+                self.assertEqual(len(food), 1)
+                self.assertIs(food[0].eater, enemy)
                 self.assertEqual(enemy.eating_in, 3)
                 position = enemy.x, enemy.y
-                for _ in range(3):
-                    enemy.update(1, player, [enemy], food)
+                for _ in range(59):
+                    enemy.update(.05, player, [enemy], food)
                     self.assertEqual((enemy.x, enemy.y), position)
+                    self.assertTrue(food)
                     self.assertFalse(enemy.moving)
                 enemy.update(.05, player, [enemy], food)
+                self.assertFalse(food)
+                self.assertNotEqual((enemy.x, enemy.y), position)
                 self.assertEqual(enemy.behavior, 'flee' if carrying else 'chase')
                 if carrying:
                     self.assertEqual(enemy.cart.inventory, {'milk': 3})
@@ -95,7 +99,7 @@ class Week3Tests(unittest.TestCase):
         food = [DroppedTteok(500, 700, 'green')]
         for enemy in reversed(enemies):
             enemy.update(.01, player, enemies, food)
-        self.assertFalse(food)
+        self.assertEqual(len(food), 1)
         self.assertEqual(sum(enemy.eating_in > 0 for enemy in enemies), 1)
         enemies[1].update(.01, player, enemies, food)
         self.assertIsNone(enemies[1].lure)
@@ -125,3 +129,20 @@ class Week3Tests(unittest.TestCase):
         first, second = supply.dropped
         supply.dropped.remove(first)
         self.assertIs(supply.dropped[0], second)
+
+    def test_lure_epsilon_and_food_under_player_do_not_stall(self):
+        from market_dokkaebi import Dokkaebi
+        from market_tteok import DroppedTteok
+        for distance, player_y in ((24.0000000001, 1000), (120.0000000001, 700)):
+            enemy = Dokkaebi(500, 700 - distance)
+            player = Actor(x=500, y=player_y)
+            food = [DroppedTteok(500, 700, 'white')]
+            enemy.update(.01, player, [enemy], food)
+            self.assertEqual(enemy.behavior, 'eat')
+            self.assertTrue(food)
+            player.y = 1000
+            for _ in range(60):
+                enemy.update(.05, player, [enemy], food)
+            self.assertFalse(food)
+            self.assertEqual(enemy.behavior, 'chase')
+            self.assertTrue(enemy.moving)

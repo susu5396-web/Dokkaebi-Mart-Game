@@ -197,7 +197,7 @@ class Dokkaebi:
             self.path.clear()
             self.repath_in = 0
         if self.lure is not None and (self.lure not in tteok or
-                                     self.lure.eater not in (None, self)):
+                                     (self.lure.eater is not None and self.lure.eater is not self)):
             self.lure = None
             self.path.clear()
             self.repath_in = 0
