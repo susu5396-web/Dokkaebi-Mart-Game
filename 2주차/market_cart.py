@@ -62,5 +62,5 @@ class CartSprite:
         src = p.SDL_Rect(a, b, w, h)
         dst = p.SDL_Rect(round(x - w * self.scale / 2), round(y - h * self.scale / 2),
                          round(w * self.scale), round(h * self.scale))
-        flip = p.SDL_FLIP_HORIZONTAL if cart.direction == 'left' else p.SDL_FLIP_NONE
+        flip = p.SDL_FLIP_HORIZONTAL if cart.direction == 'right' else p.SDL_FLIP_NONE
         p.SDL_RenderCopyEx(renderer(), self.image.texture, ctypes.byref(src), ctypes.byref(dst), 0, None, flip)
