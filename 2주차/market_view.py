@@ -4,7 +4,7 @@ from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera
 
 
-def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1):
+def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None):
     cx, cy = camera(actor, VIEW_W, VIEW_H)
     clip((0, 0, VIEW_W, VIEW_H))
     tile = 400
@@ -27,6 +27,8 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     art.draw('environment/checkout', (x - cx, y - cy, w, h), trim=True)
     art.text('계산대 / 도착 시 자동 검사', x + w / 2 - cx, y + h + 24 - cy, 23, center=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
+    if cart is not None and cart_sprite is not None:
+        actors.append((cart, cart_sprite))
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
         sheet.draw(character, character.x - cx, character.y - cy)
         if getattr(character, "stolen_pid", None) is not None:

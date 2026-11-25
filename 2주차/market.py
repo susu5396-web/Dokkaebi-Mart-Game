@@ -7,6 +7,7 @@ from market_state import MarketState
 from market_world import Actor, contains
 from market_art import Art, VIEW_W
 from market_player import PlayerSprite
+from market_cart import Cart, CartSprite
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
     PLAYER_RADIUS, ENEMY_RADIUS, ATTACK_RANGE, STEAL_RANGE, ESCAPE_DELAY)
 from market_hud import MarketHUD, MAP_RECT
@@ -25,10 +26,12 @@ class Market:
         self.session = session if session is not None else Session()
         self.art, self.sprite = Art(), PlayerSprite()
         self.dokkaebi_sprite = DokkaebiSprite()
+        self.cart_sprite = CartSprite()
         self.reset()
 
     def reset(self):
         self.state, self.actor, self.hud = MarketState(), Actor(), MarketHUD()
+        self.cart = Cart(self.actor)
         self.keys = set()
         self.shelf = None
         self.message, self.message_time = '', 0
@@ -63,6 +66,7 @@ class Market:
             self.actor.x, self.actor.y = old
             self.actor.direction = old_direction
             return False
+        self.cart.reset(self.actor)
         return True
 
     def repel(self):
@@ -196,6 +200,7 @@ class Market:
             if not self.player_path_clear(old):
                 self.actor.x, self.actor.y = old
                 self.actor.moving = False
+            self.cart.follow(self.actor)
             inside = self.actor.at_checkout()
             if inside and not self.checkout_inside:
                 self.inspect_cart()
@@ -220,7 +225,7 @@ class Market:
             draw_shelf(self.art, self.state, *self.shelf[:2], self.message)
         else:
             draw_world(self.art, self.actor, self.sprite, self.dokkaebi, self.dokkaebi_sprite,
-                       self.message, stage=self.stage)
+                       self.message, stage=self.stage, cart=self.cart, cart_sprite=self.cart_sprite)
         self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
         if self.shelf is not None:
             self.art.draw('ui/minimap_locked_blue_v2', MAP_RECT, fit=False)
