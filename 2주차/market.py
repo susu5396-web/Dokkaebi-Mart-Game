@@ -7,7 +7,8 @@ from market_world import Actor, contains, CART_DEPOT, DEPOT_RANGE
 from market_art import Art, VIEW_W
 from market_player import PlayerSprite
 from market_cart import Cart, CartSprite
-from market_balance import movement_speed, RUN_MULTIPLIER
+from market_balance import (movement_speed, RUN_MULTIPLIER, RECOVERY_RANGE,
+                            RECOVERY_PROTECTION, THEFT_PAUSE, RECOVERY_PAUSE)
 from market_warning import ProximityWarning
 from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
@@ -82,6 +83,7 @@ class Market:
         if (self.cart is None or enemy.cart is not None or self.theft_grace > 0
                 or enemy.phase != 'active' or enemy.behavior != 'chase'):
             return False
+        enemy.pause_in = THEFT_PAUSE
         enemy.cart = self.cart
         enemy.cart.owner = enemy
         self.state.cart = None
@@ -93,6 +95,16 @@ class Market:
         self.message_time = 3
         return True
 
+    def recoverable_enemy(self):
+        if self.cart is not None:
+            return None
+        candidates = [enemy for enemy in self.dokkaebi if enemy.cart is not None
+                      and enemy.phase == 'active'
+                      and min(hypot(enemy.x - self.actor.x, enemy.y - self.actor.y),
+                              hypot(enemy.cart.x - self.actor.x, enemy.cart.y - self.actor.y)) <= RECOVERY_RANGE
+                      and clear_path((self.actor.x, self.actor.y), (enemy.x, enemy.y))]
+        return min(candidates, key=lambda e: hypot(e.x - self.actor.x, e.y - self.actor.y), default=None)
+
     def interact_cart(self):
         if self.state.outcome is not None:
             return
@@ -100,12 +112,9 @@ class Market:
         if self.cart is not None:
             self.message = '이미 카트를 가지고 있습니다.'
             return
-        candidates = [enemy for enemy in self.dokkaebi if enemy.cart is not None
-                      and enemy.phase == 'active'
-                      and hypot(enemy.cart.x - self.actor.x, enemy.cart.y - self.actor.y) <= 160
-                      and clear_path((self.actor.x, self.actor.y), (enemy.x, enemy.y))]
-        if candidates:
-            enemy = min(candidates, key=lambda e: hypot(e.cart.x - self.actor.x, e.cart.y - self.actor.y))
+        enemy = self.recoverable_enemy()
+        if enemy is not None:
+            enemy.pause_in = RECOVERY_PAUSE
             self.state.cart, enemy.cart = enemy.cart, None
             enemy.path.clear()
             enemy.repath_in = 0
@@ -119,7 +128,7 @@ class Market:
             return
         self.cart.owner = self.actor
         self.cart.follow(self.actor)
-        self.theft_grace = 1.5
+        self.theft_grace = RECOVERY_PROTECTION
         self.hud.offset = 0
 
     def inspect_cart(self):
@@ -258,6 +267,9 @@ class Market:
                 if enemy.cart is not None:
                     enemy.cart.follow(enemy)
 
+        # 회수 범위 밖에서 R을 누르기 시작해도 접근하면 한 번만 회수한다.
+        if p.SDLK_r in self.keys and self.recoverable_enemy() is not None:
+            self.interact_cart()
         self.warning.update(dt, self.actor, self.dokkaebi)
 
     def draw(self):

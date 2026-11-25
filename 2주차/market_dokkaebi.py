@@ -121,6 +121,7 @@ class Dokkaebi:
     behavior: str = 'chase'
     lure: object = None
     eating_in: float = 0
+    pause_in: float = 0
     home_den: tuple = DOKKAEBI_DEN
 
     def banish(self):
@@ -225,11 +226,15 @@ class Dokkaebi:
                 self.path.clear()
                 return None
             return self.lure
+        if self.pause_in > 0:
+            self.behavior = 'pause'
+            return None
         self.behavior = 'flee' if self.cart is not None else 'chase'
         return player
 
     def update(self, dt, target, others=(), tteok=None):
         elapsed = max(0, dt)
+        self.pause_in = max(0, self.pause_in - elapsed)
         if self.phase != 'active':
             self.respawn_in = max(0, self.respawn_in - elapsed)
             if self.respawn_in <= RESPAWN_DELAY - VANISH_DURATION:
