@@ -5,7 +5,7 @@ from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera, CART_DEPOT, CHECKOUT_RANGE
 
 
-def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None, dropped_tteok=()):
+def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None, dropped_tteok=(), recoverable=None):
     cx, cy = camera(actor, VIEW_W, VIEW_H)
     clip((0, 0, VIEW_W, VIEW_H))
     tile = 400
@@ -49,9 +49,11 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     for enemy in dokkaebi:
         if enemy.phase != 'active':
             continue
-        label = (f'먹는 중 {enemy.eating_in:.1f}초' if enemy.behavior == 'eat' else
+        label = ('R 회수 가능' if enemy is recoverable else
+                 f'먹는 중 {enemy.eating_in:.1f}초' if enemy.behavior == 'eat' else
                  '바람떡으로 이동 중' if enemy.behavior == 'lure' else
-                 '도난 카트 [R 회수]' if enemy.cart is not None else '')
+                 '잠시 멈춤' if enemy.behavior == 'pause' else
+                 '도난 카트' if enemy.cart is not None else '')
         if label:
             art.text(label, enemy.x - cx, enemy.y - cy - 82, 21, (180, 48, 39), center=True)
     if message:

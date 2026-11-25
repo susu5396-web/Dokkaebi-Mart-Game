@@ -278,10 +278,12 @@ class Market:
         else:
             draw_world(self.art, self.actor, self.sprite, self.dokkaebi, self.dokkaebi_sprite,
                        self.message, stage=self.stage, cart=self.cart, cart_sprite=self.cart_sprite,
-                       dropped_tteok=self.tteok.dropped)
+                       dropped_tteok=self.tteok.dropped, recoverable=self.recoverable_enemy())
         self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
         self.art.draw(f'week3/ui/baram_tteok_count_{self.tteok.remaining}',
                       (392, 30, 260, 66), trim=True)
+        if self.state.outcome is None and self.theft_grace > 0:
+            self.art.text(f'카트 보호 {self.theft_grace:.1f}초', 392, 112, 22, (30, 130, 95))
         if self.state.outcome is None and self.warning.visible:
             self.art.draw('week3/ui/dokkaebi_warning', (VIEW_W - 260, 16, 240, 125), trim=True)
         draw_result(self.art, self)
