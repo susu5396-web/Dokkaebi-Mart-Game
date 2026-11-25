@@ -31,19 +31,27 @@ class Week3Tests(unittest.TestCase):
         warning.update(.1, actor, [enemy, active])
         self.assertTrue(warning.visible)
 
-    def test_cart_follows_corner_and_stops(self):
-        actor = Actor(x=100, y=500, direction='up')
+    def test_cart_is_in_front_even_when_turning_in_place(self):
+        actor = Actor(x=500, y=1000)
         cart = Cart(actor)
-        for y in range(490, 99, -10):
-            actor.y = y
+        for direction, dx, dy in (('up', 0, -60), ('down', 0, 60), ('left', -60, 0), ('right', 60, 0)):
+            actor.direction = direction
             cart.follow(actor)
-            self.assertTrue(can_stand(cart.x, cart.y, 24))
-        for x in range(110, 501, 10):
-            actor.x = x
-            cart.follow(actor)
-            self.assertTrue(can_stand(cart.x, cart.y, 24))
-        self.assertEqual((cart.x, cart.y), (440, 100))
-        self.assertEqual(cart.direction, 'right')
-        before = cart.x, cart.y, list(cart.trail)
+            self.assertEqual((cart.x, cart.y), (actor.x + dx, actor.y + dy))
+            self.assertEqual(cart.direction, direction)
+        actor.x, actor.y, actor.direction = 100, 500, 'right'
         cart.follow(actor)
-        self.assertEqual((cart.x, cart.y, cart.trail), before)
+        self.assertTrue(can_stand(cart.x, cart.y, 24))
+        self.assertGreater(cart.x, actor.x)
+
+    def test_weight_changes_speed_and_has_positive_floor(self):
+        from market_balance import movement_speed
+        cart = Cart(Actor())
+        self.assertAlmostEqual(movement_speed(None), 420)
+        self.assertAlmostEqual(movement_speed(None, enemy=True), 345)
+        self.assertEqual(movement_speed(cart), 300)
+        cart.inventory = {'milk': 5}
+        self.assertEqual(movement_speed(cart), 270)
+        self.assertEqual(movement_speed(cart, enemy=True), 240)
+        cart.inventory['milk'] = 1000
+        self.assertEqual(movement_speed(cart), 120)

@@ -7,17 +7,17 @@ from market_world import Actor, can_stand, AISLE_CENTERS, DOKKAEBI_SPEED, PLAYER
 
 class DokkaebiTests(unittest.TestCase):
     def test_speed_and_stage_spawns(self):
-        self.assertEqual(DOKKAEBI_SPEED, PLAYER_WALK_SPEED + 5)
+        self.assertAlmostEqual(DOKKAEBI_SPEED, PLAYER_WALK_SPEED * 1.15)
         for stage, count in ((1, 1), (2, 2)):
             enemies = spawn_dokkaebi(stage)
             self.assertEqual(len(enemies), count)
             for enemy in enemies:
                 self.assertTrue(can_stand(enemy.x, enemy.y))
                 self.assertGreater(enemy.x, 2000)
-                self.assertLess(enemy.y, 200)
+                self.assertIn(enemy.y, (100, 2140))
         enemy = Dokkaebi(2100, 500)
         enemy.update(.05, Actor(x=2100, y=1000))
-        self.assertAlmostEqual(enemy.y - 500, 255 * .05)
+        self.assertAlmostEqual(enemy.y - 500, 345 * .05)
 
     def test_routes_reach_all_aisles_without_crossing_obstacles(self):
         start = (2100, 100)
@@ -48,7 +48,9 @@ class DokkaebiTests(unittest.TestCase):
             self.assertFalse(enemy.moving)
 
     def test_stolen_dokkaebi_flees_away_from_player(self):
-        enemy = Dokkaebi(500, 1950, stolen_pid='milk', escape_in=5)
+        from market_cart import Cart
+        enemy = Dokkaebi(500, 1950)
+        enemy.cart = Cart(enemy)
         target = Actor(x=350, y=1950)
         for _ in range(10):
             enemy.update(.05, target)
@@ -66,6 +68,9 @@ class DokkaebiTests(unittest.TestCase):
         enemy.banish()
         target.x, target.y = 2100, 100
         enemy.update(RESPAWN_DELAY, target, enemies)
+        self.assertEqual(enemy.phase, 'hidden')
+        target.y = 1000
+        enemy.update(.05, target, enemies)
         self.assertEqual(enemy.phase, 'active')
         self.assertGreaterEqual(hypot(enemy.x - target.x, enemy.y - target.y), FOLLOW_DISTANCE)
 

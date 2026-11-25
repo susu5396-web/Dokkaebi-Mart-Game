@@ -232,52 +232,60 @@ class SceneTests(unittest.TestCase):
             market.dokkaebi[1].x, market.dokkaebi[1].y = 380, 1950
         return market
 
-    def test_theft_once_per_enemy_and_recovery_with_r(self):
+    def test_whole_cart_theft_and_r_recovery(self):
         market = self.encounter(2)
         pid = next(iter(market.state.required))
-        for _ in range(5):
-            market.state.add(pid)
-        required = dict(market.state.required)
+        market.state.inventory = {pid: 5}
+        original = market.cart
         market.update(.01)
-        self.assertEqual(market.state.inventory[pid], 3)
-        self.assertTrue(all(enemy.stolen_pid == pid for enemy in market.dokkaebi))
-        for _ in range(40):
-            market.update(.05)
-        self.assertEqual(market.state.inventory[pid], 3)
+        self.assertIsNone(market.cart)
+        thieves = [enemy for enemy in market.dokkaebi if enemy.cart is not None]
+        self.assertEqual(len(thieves), 1)
+        self.assertIs(thieves[0].cart, original)
+        self.assertEqual(original.inventory, {pid: 5})
+        market.state.add(pid)
+        market.state.discard(pid)
+        self.assertEqual(original.inventory, {pid: 5})
+        self.assertFalse(market.state.inventory)
         self.key(self.p.SDLK_r)
-        self.assertEqual(market.state.inventory[pid], 5)
-        self.assertTrue(all(enemy.phase == 'vanishing' for enemy in market.dokkaebi))
-        self.key(self.p.SDLK_r, repeat=True)
-        self.assertEqual(market.state.inventory[pid], 5)
-        self.assertEqual(market.state.required, required)
-        self.game.draw()
-        for _ in range(99):
-            market.update(.05)
-        self.assertTrue(all(enemy.phase == 'hidden' for enemy in market.dokkaebi))
+        self.assertIs(market.cart, original)
+        self.assertIs(original.owner, market.actor)
+        self.assertTrue(all(enemy.cart is None for enemy in market.dokkaebi))
         market.update(.05)
+        self.assertIs(market.cart, original)
+        self.assertEqual(market.state.inventory, {pid: 5})
         self.assertTrue(all(enemy.phase == 'active' for enemy in market.dokkaebi))
-        self.assertTrue(all(enemy.x > 2000 for enemy in market.dokkaebi))
+        self.game.draw()
 
-    def test_thief_escapes_after_five_seconds_and_respawns(self):
+    def test_stolen_cart_persists_and_new_cart_is_empty(self):
+        from market_world import CART_DEPOT
         market = self.encounter()
         pid = next(iter(market.state.required))
-        market.state.add(pid)
-        market.state.add(pid)
+        market.state.inventory = {pid: 2}
+        original = market.cart
         market.update(.01)
         enemy = market.dokkaebi[0]
-        for _ in range(99):
+        for _ in range(120):
             market.update(.05)
+        self.assertIs(enemy.cart, original)
         self.assertEqual(enemy.phase, 'active')
-        self.assertEqual(market.state.inventory[pid], 1)
-        market.update(.05)
-        self.assertEqual(enemy.phase, 'vanishing')
-        self.assertIsNone(enemy.stolen_pid)
-        self.key(self.p.SDLK_r)
-        self.assertEqual(market.state.inventory[pid], 1)
-        for _ in range(100):
-            market.update(.05)
-        self.assertEqual(enemy.phase, 'active')
-        self.assertGreater(enemy.x, 2000)
+        self.assertEqual(original.inventory, {pid: 2})
+        market.actor.x, market.actor.y = 350, 2100
+        market.inspect_cart()
+        self.assertIsNone(market.state.outcome)
+        enemy.x, enemy.y = 2100, 100
+        enemy.cart.follow(enemy)
+        market.actor.x, market.actor.y = CART_DEPOT
+        market.interact_cart()
+        replacement = market.cart
+        self.assertIsNot(replacement, original)
+        self.assertFalse(replacement.inventory)
+        self.assertIs(enemy.cart, original)
+        market.interact_cart()
+        self.assertIs(market.cart, replacement)
+        market.reset()
+        self.assertFalse(market.cart.inventory)
+        self.assertTrue(all(e.cart is None for e in market.dokkaebi))
 
     def test_entity_collision_and_empty_cart(self):
         from math import hypot
@@ -288,12 +296,44 @@ class SceneTests(unittest.TestCase):
         for _ in range(20):
             market.update(.05)
             self.assertGreaterEqual(hypot(enemy.x - market.actor.x, enemy.y - market.actor.y), FOLLOW_DISTANCE - 1e-5)
-        self.assertIsNone(enemy.stolen_pid)
+        self.assertIsNotNone(enemy.cart)
         market.actor.x, market.actor.y = 140, 1000
         enemy.x, enemy.y = 450, 1000
-        self.key(self.p.SDLK_r)
+        enemy.cart.follow(enemy)
+        market.interact_cart()
+        self.assertIsNone(market.cart)
         self.assertEqual(enemy.phase, 'active')
         self.game.session.reset()
+
+    def test_recovery_takes_priority_over_depot(self):
+        market = self.encounter()
+        original = market.cart
+        market.steal_cart(market.dokkaebi[0])
+        enemy = market.dokkaebi[0]
+        market.actor.x, market.actor.y = 460, 2100
+        enemy.x, enemy.y, enemy.direction = 600, 2100, 'left'
+        enemy.cart.follow(enemy)
+        market.interact_cart()
+        self.assertIs(market.cart, original)
+
+    def test_shelf_map_is_visible_and_theft_blocks_shopping(self):
+        from unittest.mock import patch
+        market = self.encounter()
+        market.shelf = (0, 0, -1)
+        original = market.cart
+        market.update(.01)
+        self.assertIsNone(market.cart)
+        event = self.p.SDL_Event()
+        event.type = self.p.SDL_MOUSEBUTTONDOWN
+        event.button.button = self.p.SDL_BUTTON_LEFT
+        event.button.x, event.button.y = 180, 450
+        market.handle(event)
+        self.assertFalse(original.inventory)
+        with patch.object(market.art, 'draw', wraps=market.art.draw) as draw:
+            market.draw()
+        names = [call.args[0] for call in draw.call_args_list]
+        self.assertIn('ui/minimap_panel', names)
+        self.assertFalse(any('minimap_locked' in name for name in names))
 
     def test_tteok_input_reset_and_warning_in_shelf_view(self):
         market = self.game.market
