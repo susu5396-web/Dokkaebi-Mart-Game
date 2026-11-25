@@ -1,13 +1,14 @@
 """긴 매대 다섯 개와 넓은 통로. 모든 좌표는 좌상단 원점이다."""
 from dataclasses import dataclass
 
-WORLD_W, WORLD_H = 2200, 2240
+WORLD_W, WORLD_H = 2200, 2540
 SHELF_TOP, SHELF_HEIGHT, SHELF_WIDTH = 200, 1680, 200
 SECTION_HEIGHT = SHELF_HEIGHT / 8
 SHELVES = tuple((200 + i * 400, SHELF_TOP, SHELF_WIDTH, SHELF_HEIGHT)
                 for i in range(5))
-CHECKOUT = (65, 2040, 240, 130)
-CART_DEPOT = (460, 2100)
+CHECKOUT = (65, 2340, 240, 130)
+CHECKOUT_RANGE = 55
+CART_DEPOT = (460, 2400)
 DEPOT_RANGE = 130
 
 DOKKAEBI_DEN = (2010, 15, 180, 170)
@@ -78,7 +79,7 @@ class Actor:
         x, y, w, h = CHECKOUT
         dx = max(x - self.x, 0, self.x - (x + w))
         dy = max(y - self.y, 0, self.y - (y + h))
-        return dx * dx + dy * dy <= 75 ** 2
+        return dx * dx + dy * dy <= CHECKOUT_RANGE ** 2
 
     def nearby(self):
         candidates = []
