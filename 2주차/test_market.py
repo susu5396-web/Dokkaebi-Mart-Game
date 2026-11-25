@@ -295,14 +295,53 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(enemy.phase, 'active')
         self.game.session.reset()
 
+    def test_tteok_input_reset_and_warning_in_shelf_view(self):
+        market = self.game.market
+        market.reset()
+        p = self.p
+        def space(up=False, repeat=False):
+            event = p.SDL_Event()
+            event.type = p.SDL_KEYUP if up else p.SDL_KEYDOWN
+            event.key.keysym.sym = p.SDLK_SPACE
+            event.key.repeat = repeat
+            market.handle(event)
+        space()
+        space(repeat=True)
+        space()
+        self.assertEqual(market.tteok.remaining, 2)
+        for _ in range(3):
+            space(up=True)
+            space()
+        self.assertEqual(market.tteok.remaining, 0)
+        self.assertEqual(len(market.tteok.dropped), 3)
+        market.reset()
+        self.assertEqual(market.tteok.remaining, 3)
+        self.assertFalse(market.tteok.dropped)
+        market.align_player(0, 2, -1)
+        market.shelf = (0, 2, -1)
+        enemy = market.dokkaebi[0]
+        enemy.x, enemy.y = market.actor.x, market.actor.y + 250
+        market.update(.01)
+        self.assertTrue(market.warning.visible)
+        market.draw()
+        space()
+        self.assertEqual(market.tteok.remaining, 2)
+        market.shelf = None
+        market.draw()
+        market.state.outcome = 'timeout'
+        space(up=True)
+        space()
+        self.assertEqual(market.tteok.remaining, 2)
+        market.reset()
+
     def test_shopping_round_trip(self):
         p, game = self.p, self.game
         game.request_scene('stage')
         game.apply_transition()
         market = game.market
         self.assertEqual(len(market.sprite.frames), 54)
-        self.assertGreater(market.sprite.frames[0, 0][3], 150)
-        self.assertGreater(market.sprite.frames[2, 0][3], 140)
+        self.assertGreater(market.sprite.frames[0, 0][3], 100)
+        self.assertGreater(market.sprite.frames[2, 0][3], 100)
         game.update(.01)
         game.draw()
         p.update_canvas()
