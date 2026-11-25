@@ -1,5 +1,4 @@
-"""플레이어의 실제 이동 경로를 따라가는 독립 카트."""
-from math import hypot
+"""소유자의 정면에 배치되는 독립 카트와 상품 데이터."""
 from market_world import can_stand
 
 CART_DISTANCE = 60
@@ -7,34 +6,22 @@ CART_DISTANCE = 60
 
 class Cart:
     def __init__(self, actor):
+        self.inventory = {}
+        self.owner = actor
         self.reset(actor)
 
     def reset(self, actor):
-        dx, dy = {'up': (0, 1), 'down': (0, -1),
-                  'left': (1, 0), 'right': (-1, 0)}[actor.direction]
-        x, y = actor.x + dx * CART_DISTANCE, actor.y + dy * CART_DISTANCE
-        self.x, self.y = (x, y) if can_stand(x, y, 24) else (actor.x, actor.y)
-        self.direction = actor.direction
-        self.trail = [(self.x, self.y), (actor.x, actor.y)]
+        self.follow(actor)
 
     def follow(self, actor):
-        target = (actor.x, actor.y)
-        if target == self.trail[-1]:
-            return
-        self.trail.append(target)
-        remaining = CART_DISTANCE
-        for i in range(len(self.trail) - 1, 0, -1):
-            end, start = self.trail[i], self.trail[i - 1]
-            length = hypot(end[0] - start[0], end[1] - start[1])
-            if length >= remaining and length > 0:
-                fraction = remaining / length
-                self.x = end[0] + (start[0] - end[0]) * fraction
-                self.y = end[1] + (start[1] - end[1]) * fraction
-                dx, dy = end[0] - start[0], end[1] - start[1]
-                self.direction = ('right' if dx > 0 else 'left') if abs(dx) > abs(dy) else ('down' if dy > 0 else 'up')
-                self.trail = [(self.x, self.y)] + self.trail[i:]
-                return
-            remaining -= length
+        # 방향 전환 즉시 전방으로 배치한다. 매대 앞에서는 간격만 줄인다.
+        dx, dy = {'up': (0, -1), 'down': (0, 1),
+                  'left': (-1, 0), 'right': (1, 0)}[actor.direction]
+        distance = CART_DISTANCE
+        while distance > 0 and not can_stand(actor.x + dx * distance, actor.y + dy * distance, 24):
+            distance -= 1
+        self.x, self.y = actor.x + dx * distance, actor.y + dy * distance
+        self.direction = actor.direction
 
 
 class CartSprite:
@@ -58,9 +45,9 @@ class CartSprite:
         import ctypes
         import pico2d as p
         from market_art import renderer
-        a, b, w, h = self.frames[{'up': 0, 'right': 1, 'left': 1, 'down': 2}[cart.direction]]
+        a, b, w, h = self.frames[{'up': 2, 'right': 1, 'left': 1, 'down': 0}[cart.direction]]
         src = p.SDL_Rect(a, b, w, h)
         dst = p.SDL_Rect(round(x - w * self.scale / 2), round(y - h * self.scale / 2),
                          round(w * self.scale), round(h * self.scale))
-        flip = p.SDL_FLIP_HORIZONTAL if cart.direction == 'right' else p.SDL_FLIP_NONE
+        flip = p.SDL_FLIP_HORIZONTAL if cart.direction == 'left' else p.SDL_FLIP_NONE
         p.SDL_RenderCopyEx(renderer(), self.image.texture, ctypes.byref(src), ctypes.byref(dst), 0, None, flip)
