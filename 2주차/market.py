@@ -9,6 +9,7 @@ from market_art import Art, VIEW_W
 from market_player import PlayerSprite
 from market_cart import Cart, CartSprite
 from market_warning import ProximityWarning
+from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
     PLAYER_RADIUS, ENEMY_RADIUS, ATTACK_RANGE, STEAL_RANGE, ESCAPE_DELAY)
 from market_hud import MarketHUD, MAP_RECT
@@ -34,6 +35,7 @@ class Market:
         self.state, self.actor, self.hud = MarketState(), Actor(), MarketHUD()
         self.cart = Cart(self.actor)
         self.warning = ProximityWarning()
+        self.tteok = TteokSupply()
         self.keys = set()
         self.shelf = None
         self.message, self.message_time = '', 0
@@ -133,6 +135,12 @@ class Market:
                     self.keys.clear()
                 else:
                     return 'lobby'
+            elif key == p.SDLK_SPACE and key not in previous:
+                if self.tteok.use(self.actor):
+                    self.message = f'바람떡을 놓았습니다. 남은 수량: {self.tteok.remaining}'
+                else:
+                    self.message = '바람떡이 없습니다.'
+                self.message_time = 2
             elif key == p.SDLK_r:
                 self.repel()
             elif key == p.SDLK_e:
