@@ -55,3 +55,73 @@ class Week3Tests(unittest.TestCase):
         self.assertEqual(movement_speed(cart, enemy=True), 240)
         cart.inventory['milk'] = 1000
         self.assertEqual(movement_speed(cart), 120)
+
+    def test_tteok_overrides_chase_and_cart_flee_then_resumes(self):
+        from market_dokkaebi import Dokkaebi
+        from market_tteok import DroppedTteok
+        for carrying in (False, True):
+            with self.subTest(carrying=carrying):
+                enemy = Dokkaebi(500, 500)
+                if carrying:
+                    enemy.cart = Cart(enemy)
+                    enemy.cart.inventory = {'milk': 3}
+                player = Actor(x=500, y=1000)
+                food = [DroppedTteok(500, 700, 'white')]
+                enemy.update(.05, player, [enemy], food)
+                self.assertEqual(enemy.behavior, 'lure')
+                self.assertGreater(enemy.y, 500)
+                for _ in range(100):
+                    enemy.update(.05, player, [enemy], food)
+                    if enemy.behavior == 'eat':
+                        break
+                self.assertEqual(enemy.behavior, 'eat')
+                self.assertFalse(food)
+                self.assertEqual(enemy.eating_in, 3)
+                position = enemy.x, enemy.y
+                for _ in range(3):
+                    enemy.update(1, player, [enemy], food)
+                    self.assertEqual((enemy.x, enemy.y), position)
+                    self.assertFalse(enemy.moving)
+                enemy.update(.05, player, [enemy], food)
+                self.assertEqual(enemy.behavior, 'flee' if carrying else 'chase')
+                if carrying:
+                    self.assertEqual(enemy.cart.inventory, {'milk': 3})
+
+    def test_one_tteok_cannot_be_eaten_by_two_enemies(self):
+        from market_dokkaebi import Dokkaebi
+        from market_tteok import DroppedTteok
+        enemies = [Dokkaebi(500, 700), Dokkaebi(500, 580)]
+        player = Actor(x=500, y=1200)
+        food = [DroppedTteok(500, 700, 'green')]
+        for enemy in reversed(enemies):
+            enemy.update(.01, player, enemies, food)
+        self.assertFalse(food)
+        self.assertEqual(sum(enemy.eating_in > 0 for enemy in enemies), 1)
+        enemies[1].update(.01, player, enemies, food)
+        self.assertIsNone(enemies[1].lure)
+        self.assertEqual(enemies[1].behavior, 'chase')
+
+    def test_lure_range_and_shelf_detour(self):
+        from market_dokkaebi import Dokkaebi, clear_path
+        from market_tteok import DroppedTteok
+        enemy = Dokkaebi(150, 1000)
+        player = Actor(x=100, y=1500)
+        far = [DroppedTteok(500, 1100, 'pink')]
+        enemy.update(.01, player, [enemy], far)
+        self.assertEqual(enemy.behavior, 'chase')
+        food = [DroppedTteok(450, 1000, 'white')]
+        for _ in range(80):
+            previous = enemy.x, enemy.y
+            enemy.update(.05, player, [enemy], food)
+            self.assertEqual(enemy.behavior, 'lure')
+            self.assertTrue(clear_path(previous, (enemy.x, enemy.y)))
+
+    def test_identical_drops_have_distinct_identity(self):
+        from market_tteok import TteokSupply
+        supply = TteokSupply()
+        actor = Actor()
+        supply.use(actor)
+        supply.use(actor)
+        first, second = supply.dropped
+        supply.dropped.remove(first)
+        self.assertIs(supply.dropped[0], second)
