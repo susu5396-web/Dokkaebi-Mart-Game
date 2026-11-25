@@ -131,6 +131,14 @@ class Market:
                       and clear_path((self.actor.x, self.actor.y), (enemy.x, enemy.y))]
         return min(candidates, key=lambda e: hypot(e.x - self.actor.x, e.y - self.actor.y), default=None)
 
+    def recoverable_loose_cart(self):
+        if self.cart is not None:
+            return None
+        candidates = [cart for cart in self.loose_carts
+                      if hypot(cart.x - self.actor.x, cart.y - self.actor.y) <= RECOVERY_RANGE
+                      and clear_path((self.actor.x, self.actor.y), (cart.x, cart.y))]
+        return min(candidates, key=lambda cart: hypot(cart.x - self.actor.x, cart.y - self.actor.y), default=None)
+
     def interact_cart(self):
         if self.state.outcome is not None:
             return
@@ -139,7 +147,12 @@ class Market:
             self.message = '이미 카트를 가지고 있습니다.'
             return
         enemy = self.recoverable_enemy()
-        if enemy is not None:
+        loose = self.recoverable_loose_cart()
+        if loose is not None:
+            self.state.cart = loose
+            self.loose_carts.remove(loose)
+            self.message = '남겨진 카트와 모든 상품을 되찾았습니다!'
+        elif enemy is not None:
             enemy.pause_in = RECOVERY_PAUSE
             self.state.cart, enemy.cart = enemy.cart, None
             enemy.path.clear()
@@ -290,7 +303,7 @@ class Market:
                     enemy.cart.follow(enemy)
 
         # 회수 범위 밖에서 R을 누르기 시작해도 접근하면 한 번만 회수한다.
-        if p.SDLK_r in self.keys and self.recoverable_enemy() is not None:
+        if p.SDLK_r in self.keys and (self.recoverable_enemy() is not None or self.recoverable_loose_cart() is not None):
             self.interact_cart()
         self.warning.update(dt, self.actor, self.dokkaebi)
 
@@ -300,7 +313,7 @@ class Market:
         else:
             draw_world(self.art, self.actor, self.sprite, self.dokkaebi, self.dokkaebi_sprite,
                        self.message, stage=self.stage, cart=self.cart, cart_sprite=self.cart_sprite,
-                       recoverable=self.recoverable_enemy())
+                       recoverable=self.recoverable_enemy(), loose_carts=self.loose_carts)
         self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
         self.art.draw(f'week3/ui/baram_tteok_count_{self.tteok.remaining}',
                       (392, 30, 260, 66), trim=True)

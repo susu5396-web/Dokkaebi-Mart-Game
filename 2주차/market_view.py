@@ -5,7 +5,7 @@ from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera, CART_DEPOT, CHECKOUT_RANGE
 
 
-def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None, dropped_tteok=(), recoverable=None):
+def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1, cart=None, cart_sprite=None, dropped_tteok=(), recoverable=None, loose_carts=()):
     cx, cy = camera(actor, VIEW_W, VIEW_H)
     clip((0, 0, VIEW_W, VIEW_H))
     tile = 400
@@ -43,9 +43,12 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     if cart is not None and cart_sprite is not None:
         actors.append((cart, cart_sprite))
     if cart_sprite is not None:
+        actors.extend((loose, cart_sprite) for loose in loose_carts)
         actors.extend((enemy.cart, cart_sprite) for enemy in dokkaebi if enemy.cart is not None)
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
         sheet.draw(character, character.x - cx, character.y - cy)
+    for loose in loose_carts:
+        art.text('남겨진 카트 / R 회수', loose.x - cx, loose.y - cy - 65, 21, center=True)
     for enemy in dokkaebi:
         if enemy.phase != 'active':
             continue
@@ -66,7 +69,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     clip()
     box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
     art.text('WASD / 방향키 이동   Shift 달리기   E 매대 보기   R 카트 회수 / 꺼내기', 24, VIEW_H + 21, 23)
-    art.text('계산대 접근: 제출 후 종료   E: 매대 보기   Space: 바람떡   Esc: 로비', 24, VIEW_H + 51, 21)
+    art.text('계산대 접근: 제출 후 종료   E: 매대 보기   Space: 도깨비 퇴치   Esc: 로비', 24, VIEW_H + 51, 21)
 
 
 def product_slots():
@@ -89,4 +92,4 @@ def draw_shelf(art, state, category, section, message):
     clip()
     box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
     art.text('W/S 또는 위/아래 방향키: 한 번에 한 칸 이동', 24, VIEW_H + 20, 26)
-    art.text('상품 클릭: 담기   R: 카트 회수   Space: 바람떡   E / Esc: 탑뷰', 24, VIEW_H + 51, 26)
+    art.text('상품 클릭: 담기   R: 카트 회수   Space: 도깨비 퇴치   E / Esc: 탑뷰', 24, VIEW_H + 51, 26)
