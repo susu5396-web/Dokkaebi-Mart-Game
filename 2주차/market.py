@@ -8,6 +8,7 @@ from market_world import Actor, contains
 from market_art import Art, VIEW_W
 from market_player import PlayerSprite
 from market_cart import Cart, CartSprite
+from market_warning import ProximityWarning
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
     PLAYER_RADIUS, ENEMY_RADIUS, ATTACK_RANGE, STEAL_RANGE, ESCAPE_DELAY)
 from market_hud import MarketHUD, MAP_RECT
@@ -32,6 +33,7 @@ class Market:
     def reset(self):
         self.state, self.actor, self.hud = MarketState(), Actor(), MarketHUD()
         self.cart = Cart(self.actor)
+        self.warning = ProximityWarning()
         self.keys = set()
         self.shelf = None
         self.message, self.message_time = '', 0
@@ -220,6 +222,8 @@ class Market:
                     self.message = PRODUCTS[pid].name + ' 1개 도난! 5초 안에 R로 되찾으세요.'
                     self.message_time = 3
 
+        self.warning.update(dt, self.actor, self.dokkaebi)
+
     def draw(self):
         if self.shelf:
             draw_shelf(self.art, self.state, *self.shelf[:2], self.message)
@@ -229,4 +233,6 @@ class Market:
         self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
         if self.shelf is not None:
             self.art.draw('ui/minimap_locked_blue_v2', MAP_RECT, fit=False)
+        if self.state.outcome is None and self.warning.visible:
+            self.art.draw('week3/ui/dokkaebi_warning', (VIEW_W - 260, 16, 240, 125), trim=True)
         draw_result(self.art, self)
