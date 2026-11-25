@@ -54,7 +54,6 @@ class Market:
     def preload(self):
         # 원본 PNG와 축소 텍스처를 첫 게임 입장 전에 캐시에 준비한다.
         self.draw()
-        self.art.draw('ui/minimap_locked_blue_v2', MAP_RECT, fit=False)
         draw_shelf(self.art, self.state, 0, 0, '')
         width = product_slots()[0][2]
         for icon in {product.icon for product in PRODUCTS.values()}:
@@ -124,6 +123,9 @@ class Market:
 
     def inspect_cart(self):
         if self.shelf or not self.actor.at_checkout() or self.state.outcome is not None:
+            return
+        if self.cart is None:
+            self.message, self.message_time = '계산하려면 카트가 필요합니다.', 2
             return
         self.differences = self.state.checkout()
         self.inspection_time = 6 if self.differences else 0
@@ -200,7 +202,8 @@ class Market:
                     if contains(rect, x, y):
                         pid = self.state.layout[category][section][index]
                         self.state.add(pid)
-                        self.message = PRODUCTS[pid].name + ' 1개를 담았습니다.'
+                        self.message = (PRODUCTS[pid].name + ' 1개를 담았습니다.' if self.cart is not None
+                                        else '카트가 필요합니다. R로 회수하거나 보관소에서 꺼내세요.')
                         self.message_time = 2
                         break
             else:
@@ -263,9 +266,7 @@ class Market:
                        self.message, stage=self.stage, cart=self.cart, cart_sprite=self.cart_sprite,
                        dropped_tteok=self.tteok.dropped)
         self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
-        if self.shelf is not None:
-            self.art.draw('ui/minimap_locked_blue_v2', MAP_RECT, fit=False)
-        self.art.draw(f'week3/ui/baram_tteok_count_{self.tteok.remaining}',
+            self.art.draw(f'week3/ui/baram_tteok_count_{self.tteok.remaining}',
                       (392, 30, 260, 66), trim=True)
         if self.state.outcome is None and self.warning.visible:
             self.art.draw('week3/ui/dokkaebi_warning', (VIEW_W - 260, 16, 240, 125), trim=True)

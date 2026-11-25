@@ -68,7 +68,7 @@ class MarketHUD:
             if enemy.phase != 'active':
                 continue
             gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
-            color = (210, 54, 45) if enemy.stolen_pid is not None else (126, 67, 170)
+            color = (210, 54, 45) if enemy.cart is not None else (126, 67, 170)
             box((gx - 7, gy - 7, 14, 14), (255, 255, 255))
             box((gx - 5, gy - 5, 10, 10), color)
         art.text('파랑: 플레이어   보라: 도깨비   빨강: 도주 중',
@@ -98,6 +98,6 @@ class MarketHUD:
             box((sx + sw - 46, sy + 34, 43, 28), (66, 116, 185))
             art.text(f'x{state.inventory[pid]}', sx + sw - 25, sy + 48, 20, (255, 255, 255), True)
         if not state.inventory:
-            art.text('카트가 비어 있습니다', VIEW_W + 210, 932, 21, center=True)
+            art.text('R: 카트 회수 / 보관소' if state.cart is None else '카트가 비어 있습니다', VIEW_W + 210, 932, 21, center=True)
         if len(state.inventory) > 6:
             art.text('마우스 휠: 다른 상품 보기', VIEW_W + 210, 932, 21, center=True)
