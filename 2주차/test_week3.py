@@ -120,16 +120,6 @@ class Week3Tests(unittest.TestCase):
             self.assertEqual(enemy.behavior, 'lure')
             self.assertTrue(clear_path(previous, (enemy.x, enemy.y)))
 
-    def test_identical_drops_have_distinct_identity(self):
-        from market_tteok import TteokSupply
-        supply = TteokSupply()
-        actor = Actor()
-        supply.use(actor)
-        supply.use(actor)
-        first, second = supply.dropped
-        supply.dropped.remove(first)
-        self.assertIs(supply.dropped[0], second)
-
     def test_lure_epsilon_and_food_under_player_do_not_stall(self):
         from market_dokkaebi import Dokkaebi
         from market_tteok import DroppedTteok

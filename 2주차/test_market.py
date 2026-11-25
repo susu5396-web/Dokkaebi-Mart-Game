@@ -368,44 +368,109 @@ class SceneTests(unittest.TestCase):
         market.interact_cart()
         self.assertIsNone(market.cart)
 
-    def test_tteok_input_reset_and_warning_in_shelf_view(self):
-        market = self.game.market
-        market.reset()
-        p = self.p
-        def space(up=False, repeat=False):
-            event = p.SDL_Event()
-            event.type = p.SDL_KEYUP if up else p.SDL_KEYDOWN
-            event.key.keysym.sym = p.SDLK_SPACE
-            event.key.repeat = repeat
-            market.handle(event)
-        space()
-        space(repeat=True)
-        space()
-        self.assertEqual(market.tteok.remaining, 2)
-        for _ in range(3):
-            space(up=True)
-            space()
-        self.assertEqual(market.tteok.remaining, 0)
-        self.assertEqual(len(market.tteok.dropped), 3)
-        market.reset()
-        self.assertEqual(market.tteok.remaining, 3)
-        self.assertFalse(market.tteok.dropped)
-        market.align_player(0, 2, -1)
-        market.shelf = (0, 2, -1)
+    def test_space_banish_consumption_repeat_zero_and_reset(self):
+        market = self.encounter(2)
+        from market_tteok import TteokSupply
+        market.tteok = TteokSupply(5)
+        self.key(self.p.SDLK_SPACE)
+        self.assertEqual(market.tteok.remaining, 4)
+        self.assertEqual(sum(e.phase == 'vanishing' for e in market.dokkaebi), 1)
+        self.key(self.p.SDLK_SPACE, repeat=True)
+        self.key(self.p.SDLK_SPACE)
+        self.assertEqual(market.tteok.remaining, 4)
         enemy = market.dokkaebi[0]
-        enemy.x, enemy.y = market.actor.x, market.actor.y + 250
-        market.update(.01)
-        self.assertTrue(market.warning.visible)
+        for expected in (3, 2, 1, 0):
+            enemy.phase = 'active'
+            self.key(self.p.SDLK_SPACE, up=True)
+            self.key(self.p.SDLK_SPACE)
+            self.assertEqual(market.tteok.remaining, expected)
+        enemy.phase = 'active'
+        self.key(self.p.SDLK_SPACE, up=True)
+        self.key(self.p.SDLK_SPACE)
+        self.assertEqual(enemy.phase, 'active')
+        self.assertEqual(market.tteok.remaining, 0)
         market.draw()
-        space()
-        self.assertEqual(market.tteok.remaining, 2)
-        market.shelf = None
-        market.draw()
-        market.state.outcome = 'timeout'
-        space(up=True)
-        space()
-        self.assertEqual(market.tteok.remaining, 2)
         market.reset()
+        self.assertEqual(market.tteok.remaining, 1)
+        self.assertFalse(market.loose_carts)
+
+    def test_banish_preserves_cart_for_r_and_respawns_enemy(self):
+        market = self.encounter()
+        original = market.cart
+        original.inventory = dict(market.state.required)
+        saved = dict(original.inventory)
+        enemy = market.dokkaebi[0]
+        market.steal_cart(enemy)
+        self.key(self.p.SDLK_SPACE)
+        self.assertEqual(enemy.phase, 'vanishing')
+        self.assertIsNone(enemy.cart)
+        self.assertEqual(market.loose_carts, [original])
+        self.assertIsNone(original.owner)
+        self.assertEqual(original.inventory, saved)
+        market.draw()
+        self.key(self.p.SDLK_r)
+        self.assertIs(market.cart, original)
+        self.assertFalse(market.loose_carts)
+        self.assertEqual(market.state.inventory, saved)
+        for _ in range(101):
+            market.update(.05)
+        self.assertEqual(enemy.phase, 'active')
+        self.assertIsNone(enemy.cart)
+
+    def test_space_miss_wall_shelf_and_finished_round(self):
+        market = self.encounter()
+        enemy = market.dokkaebi[0]
+        enemy.x = 1000
+        market.repel()
+        self.assertEqual(market.tteok.remaining, 1)
+        market.actor.x, market.actor.y = 150, 250
+        enemy.x, enemy.y = 250, 150
+        market.repel()
+        self.assertEqual(market.tteok.remaining, 1)
+        market.actor.x, market.actor.y = 100, 725
+        enemy.x, enemy.y = 100, 900
+        market.shelf = (0, 2, -1)
+        market.warning.update(.01, market.actor, market.dokkaebi)
+        self.assertTrue(market.warning.visible)
+        self.key(self.p.SDLK_SPACE)
+        self.assertEqual(market.tteok.remaining, 0)
+        self.assertFalse(market.warning.active)
+        market.draw()
+        market.reset(charges=5)
+        market.state.outcome = 'timeout'
+        market.repel()
+        self.assertEqual(market.tteok.remaining, 5)
+
+    def test_preparation_reward_enters_stage_once_and_timer_waits(self):
+        game = self.game
+        game.session.selected_stage = 1
+        game.request_scene('preparation')
+        game.apply_transition()
+        before = game.market.state.remaining
+        game.update(5)
+        self.assertEqual(game.market.state.remaining, before)
+        for _ in range(4):
+            game.preparation.phase = .5
+            self.key(self.p.SDLK_SPACE, up=True)
+            self.key(self.p.SDLK_SPACE)
+            game.update(1)
+        self.assertEqual(game.preparation.reward, 5)
+        game.draw()
+        self.key(self.p.SDLK_RETURN)
+        self.assertEqual(game.scene, 'stage')
+        self.assertEqual(game.market.tteok.remaining, 5)
+        self.assertEqual(game.market.state.remaining, 240)
+        self.assertIsNone(game.preparation)
+        game.draw()
+        game.request_scene('lobby')
+        game.apply_transition()
+        game.request_scene('preparation')
+        game.apply_transition()
+        self.assertEqual(game.preparation.reward, 1)
+        self.assertFalse(game.preparation.results)
+        self.key(self.p.SDLK_ESCAPE)
+        self.assertEqual(game.scene, 'lobby')
+        self.assertTrue(game.running)
 
     def test_shopping_round_trip(self):
         p, game = self.p, self.game

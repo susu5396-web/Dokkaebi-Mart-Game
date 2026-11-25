@@ -122,7 +122,7 @@ class LobbyFlowTests(unittest.TestCase):
         self.assertEqual(self.game.scene, "lobby")
         for _ in range(3):
             self.game.handle_events([click(STAGE_ONE), click(PLAY)])
-            self.assertEqual(self.game.scene, "stage")
+            self.assertEqual(self.game.scene, "preparation")
             self.assertEqual(self.game.session.selected_stage, 1)
             self.game.draw()
             self.game.handle_events([key(pico2d.SDLK_ESCAPE)])
