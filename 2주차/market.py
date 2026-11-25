@@ -3,7 +3,7 @@ from math import hypot
 import pico2d as p
 from catalog import PRODUCTS
 from market_state import MarketState
-from market_world import Actor, contains
+from market_world import Actor, contains, CART_DEPOT, DEPOT_RANGE
 from market_art import Art, VIEW_W
 from market_player import PlayerSprite
 from market_cart import Cart, CartSprite
@@ -93,6 +93,35 @@ class Market:
         self.message_time = 3
         return True
 
+    def interact_cart(self):
+        if self.state.outcome is not None:
+            return
+        self.message_time = 2
+        if self.cart is not None:
+            self.message = '이미 카트를 가지고 있습니다.'
+            return
+        candidates = [enemy for enemy in self.dokkaebi if enemy.cart is not None
+                      and enemy.phase == 'active'
+                      and hypot(enemy.cart.x - self.actor.x, enemy.cart.y - self.actor.y) <= 160
+                      and clear_path((self.actor.x, self.actor.y), (enemy.x, enemy.y))]
+        if candidates:
+            enemy = min(candidates, key=lambda e: hypot(e.cart.x - self.actor.x, e.cart.y - self.actor.y))
+            self.state.cart, enemy.cart = enemy.cart, None
+            enemy.path.clear()
+            enemy.repath_in = 0
+            self.message = '기존 카트와 모든 상품을 되찾았습니다!'
+        elif (hypot(self.actor.x - CART_DEPOT[0], self.actor.y - CART_DEPOT[1]) <= DEPOT_RANGE
+              and clear_path((self.actor.x, self.actor.y), CART_DEPOT)):
+            self.state.cart = Cart(self.actor)
+            self.message = '보관소에서 빈 카트를 꺼냈습니다.'
+        else:
+            self.message = '도난 카트 또는 계산대 앞 카트 보관소 가까이에서 R을 누르세요.'
+            return
+        self.cart.owner = self.actor
+        self.cart.follow(self.actor)
+        self.theft_grace = 1.5
+        self.hud.offset = 0
+
     def inspect_cart(self):
         if self.shelf or not self.actor.at_checkout() or self.state.outcome is not None:
             return
@@ -140,8 +169,8 @@ class Market:
                 else:
                     self.message = '바람떡이 없습니다.'
                 self.message_time = 2
-            elif key == p.SDLK_r:
-                self.repel()
+            elif key == p.SDLK_r and key not in previous:
+                self.interact_cart()
             elif key == p.SDLK_e:
                 if self.shelf:
                     self.shelf = None
