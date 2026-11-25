@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from heapq import heappop, heappush
 from math import hypot, cos, sin, atan2, tau
+from market_balance import movement_speed
 from market_tteok import LURE_RADIUS, EATING_SECONDS, EAT_DISTANCE
 
 from market_world import (SHELVES, CHECKOUT, can_stand, DOKKAEBI_DEN,
@@ -258,7 +259,7 @@ class Dokkaebi:
         elif self.repath_in <= 0 or not self.path:
             self.path = route(start, goal)
             self.repath_in = REPATH_INTERVAL
-        budget = (DOKKAEBI_FLEE_SPEED if fleeing else DOKKAEBI_SPEED) * dt
+        budget = movement_speed(self.cart, enemy=True) * dt
         while self.path and budget > 0:
             tx, ty = self.path[0]
             dx, dy = tx - self.x, ty - self.y

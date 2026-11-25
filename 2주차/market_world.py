@@ -19,8 +19,8 @@ def dokkaebi_dens(stage):
 
 
 PLAYER_WALK_SPEED, PLAYER_RUN_SPEED = 300, 420
-DOKKAEBI_SPEED = 255
-DOKKAEBI_FLEE_SPEED = 320
+DOKKAEBI_SPEED = 345
+DOKKAEBI_FLEE_SPEED = 270
 AISLE_CENTERS = tuple(100 + i * 400 for i in range(6))
 
 
@@ -46,7 +46,7 @@ class Actor:
     running: bool = False
     animation: float = 0
 
-    def move(self, dx, dy, dt, running=False):
+    def move(self, dx, dy, dt, running=False, speed=None):
         length = (dx * dx + dy * dy) ** 0.5
         self.moving = False
         self.running = running
@@ -54,7 +54,9 @@ class Actor:
             self.animation = 0
             return
         self.direction = ('right' if dx > 0 else 'left') if abs(dx) > abs(dy) else ('down' if dy > 0 else 'up')
-        distance = (PLAYER_RUN_SPEED if running else PLAYER_WALK_SPEED) * min(dt, 0.05)
+        if speed is None:
+            speed = PLAYER_RUN_SPEED if running else PLAYER_WALK_SPEED
+        distance = speed * min(dt, 0.05)
         nx, ny = self.x + dx / length * distance, self.y + dy / length * distance
         old = self.x, self.y
         in_aisle = SHELF_TOP - 43 < self.y < SHELF_TOP + SHELF_HEIGHT + 43

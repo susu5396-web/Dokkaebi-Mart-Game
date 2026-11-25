@@ -7,6 +7,7 @@ from market_world import Actor, contains, CART_DEPOT, DEPOT_RANGE
 from market_art import Art, VIEW_W
 from market_player import PlayerSprite
 from market_cart import Cart, CartSprite
+from market_balance import movement_speed, RUN_MULTIPLIER
 from market_warning import ProximityWarning
 from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
@@ -235,9 +236,10 @@ class Market:
         if not self.shelf:
             down = lambda keys: any(key in self.keys for key in keys)
             old = self.actor.x, self.actor.y
+            running = down((p.SDLK_LSHIFT, p.SDLK_RSHIFT))
             self.actor.move(int(down(RIGHT)) - int(down(LEFT)),
                             int(down(DOWN)) - int(down(UP)), dt,
-                            down((p.SDLK_LSHIFT, p.SDLK_RSHIFT)))
+                            running, movement_speed(self.cart) * (RUN_MULTIPLIER if running else 1))
             if not self.player_path_clear(old):
                 self.actor.x, self.actor.y = old
                 self.actor.moving = False
