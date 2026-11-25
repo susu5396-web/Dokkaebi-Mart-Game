@@ -103,3 +103,14 @@ class MarketHUD:
             art.text('R: 카트 회수 / 보관소' if state.cart is None else '카트가 비어 있습니다', VIEW_W + 210, 932, 21, center=True)
         if len(state.inventory) > 6:
             art.text('마우스 휠: 다른 상품 보기', VIEW_W + 210, 932, 21, center=True)
+
+
+def draw_banish_supply(art, remaining):
+    """기존 개별 떡 이미지를 조합해 0~5개를 표시한다."""
+    box((392, 22, 350, 78), (255, 249, 231))
+    art.text(f'바람떡 {remaining}개 / Space 퇴치', 408, 42, 21)
+    colors = ('white', 'green', 'pink', 'white', 'green')
+    for index in range(5):
+        rect = (410 + index * 62, 58, 48, 32)
+        if index < remaining:
+            art.draw('week3/items/baram_tteok/baram_tteok_' + colors[index], rect, trim=True)
