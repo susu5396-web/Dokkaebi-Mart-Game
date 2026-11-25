@@ -249,7 +249,7 @@ class Market:
             self.checkout_inside = inside
         if self.state.outcome is None:
             for enemy in self.dokkaebi:
-                enemy.update(dt, self.actor, self.dokkaebi)
+                enemy.update(dt, self.actor, self.dokkaebi, self.tteok.dropped)
                 if (hypot(enemy.x - self.actor.x, enemy.y - self.actor.y) <= STEAL_RANGE
                         and clear_path((enemy.x, enemy.y), (self.actor.x, self.actor.y))):
                     self.steal_cart(enemy)

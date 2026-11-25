@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from heapq import heappop, heappush
 from math import hypot, cos, sin, atan2, tau
+from market_tteok import LURE_RADIUS, EATING_SECONDS, EAT_DISTANCE
 
 from market_world import (SHELVES, CHECKOUT, can_stand, DOKKAEBI_DEN,
                           DOKKAEBI_SPEED, DOKKAEBI_FLEE_SPEED, dokkaebi_dens)
@@ -118,6 +119,8 @@ class Dokkaebi:
     respawn_in: float = 0
     cart: object = None
     behavior: str = 'chase'
+    lure: object = None
+    eating_in: float = 0
     home_den: tuple = DOKKAEBI_DEN
 
     def banish(self):
@@ -180,10 +183,41 @@ class Dokkaebi:
                         best, best_score = candidate, score
         return best
 
-    def update(self, dt, target, others=()):
+    def choose_behavior(self, dt, player, tteok):
+        """우선순위 선택: 먹기 유지 → 바람떡 → 카트 도주 → 플레이어 추적."""
+        if self.eating_in > 0:
+            self.eating_in = max(0, self.eating_in - dt)
+            self.behavior = 'eat'
+            return None
+        if self.lure is not None and not any(item is self.lure for item in tteok):
+            self.lure = None
+            self.path.clear()
+            self.repath_in = 0
+        if self.lure is None:
+            candidates = sorted((item for item in tteok
+                                 if hypot(item.x - self.x, item.y - self.y) <= LURE_RADIUS),
+                                key=lambda item: hypot(item.x - self.x, item.y - self.y))
+            for item in candidates:
+                if route((self.x, self.y), (item.x, item.y)):
+                    self.lure = item
+                    self.path.clear()
+                    self.repath_in = 0
+                    break
+        if self.lure is not None:
+            self.behavior = 'lure'
+            if hypot(self.lure.x - self.x, self.lure.y - self.y) <= EAT_DISTANCE:
+                tteok.remove(self.lure)
+                self.lure = None
+                self.eating_in = EATING_SECONDS
+                self.behavior = 'eat'
+                self.path.clear()
+                return None
+            return self.lure
+        self.behavior = 'flee' if self.cart is not None else 'chase'
+        return player
+
+    def update(self, dt, target, others=(), tteok=None):
         elapsed = max(0, dt)
-        fleeing = self.phase == 'active' and self.cart is not None
-        self.behavior = 'flee' if fleeing else 'chase'
         if self.phase != 'active':
             self.respawn_in = max(0, self.respawn_in - elapsed)
             if self.respawn_in <= RESPAWN_DELAY - VANISH_DURATION:
@@ -199,18 +233,24 @@ class Dokkaebi:
                     self.repath_in = 0
                     self.animation = 0
             return
-        dt = max(0, min(dt, .05))
         self.moving = False
+        player = target
+        target = self.choose_behavior(elapsed, player, tteok if tteok is not None else [])
+        if target is None:
+            return
+        fleeing = self.behavior == 'flee'
+        stop_distance = EAT_DISTANCE if self.behavior == 'lure' else FOLLOW_DISTANCE
+        dt = max(0, min(dt, .05))
         start, goal = (self.x, self.y), (target.x, target.y)
         direct = clear_path(start, goal)
-        if not fleeing and direct and hypot(self.x - target.x, self.y - target.y) <= FOLLOW_DISTANCE + 1e-6:
+        if not fleeing and direct and hypot(self.x - target.x, self.y - target.y) <= stop_distance + 1e-6:
             self.path.clear()
             self.repath_in = 0
             return
         self.repath_in -= dt
         if fleeing:
             if self.repath_in <= 0 or not self.path:
-                blockers = [(target, PLAYER_RADIUS)] + [(other, ENEMY_RADIUS) for other in others if other is not self]
+                blockers = [(player, PLAYER_RADIUS)] + [(other, ENEMY_RADIUS) for other in others if other is not self]
                 self.path = self.flee_route(target, blockers)
                 self.repath_in = REPATH_INTERVAL
         elif direct:
@@ -228,7 +268,7 @@ class Dokkaebi:
                 continue
             step = min(distance, budget)
             if not fleeing and direct and len(self.path) == 1:
-                step = min(step, max(0, distance - FOLLOW_DISTANCE))
+                step = min(step, max(0, distance - stop_distance))
             if step <= 1e-6:
                 break
             nx, ny = self.x + dx / distance * step, self.y + dy / distance * step
@@ -236,9 +276,10 @@ class Dokkaebi:
                 self.path.clear()
                 self.repath_in = 0
                 break
-            blockers = [(target, PLAYER_RADIUS)] + [(other, ENEMY_RADIUS) for other in others if other is not self]
+            blockers = [(player, PLAYER_RADIUS)] + [(other, ENEMY_RADIUS) for other in others if other is not self]
             if not movement_clear((self.x, self.y), (nx, ny), blockers, ENEMY_RADIUS):
-                self.path = self.flee_route(target, blockers) if fleeing else self.approach_route(target, blockers)
+                self.path = (self.flee_route(target, blockers) if fleeing else
+                             self.approach_route(target, blockers) if self.behavior == 'chase' else [])
                 self.repath_in = REPATH_INTERVAL
                 break
             self.x, self.y = nx, ny

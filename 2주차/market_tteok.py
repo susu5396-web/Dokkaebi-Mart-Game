@@ -1,8 +1,13 @@
-"""한 판의 바람떡 수량과 바닥 배치. 유인 행동은 후속 작업이다."""
+"""한 판의 바람떡 수량, 바닥 배치와 유인 설정."""
 from dataclasses import dataclass
 
 
-@dataclass(frozen=True)
+LURE_RADIUS = 350
+EATING_SECONDS = 3.0
+EAT_DISTANCE = 24
+
+
+@dataclass(frozen=True, eq=False)
 class DroppedTteok:
     x: float
     y: float
