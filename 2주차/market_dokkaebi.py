@@ -187,15 +187,23 @@ class Dokkaebi:
         """우선순위 선택: 먹기 유지 → 바람떡 → 카트 도주 → 플레이어 추적."""
         if self.eating_in > 0:
             self.eating_in = max(0, self.eating_in - dt)
-            self.behavior = 'eat'
-            return None
-        if self.lure is not None and not any(item is self.lure for item in tteok):
+            if self.eating_in > 1e-6:
+                self.behavior = 'eat'
+                return None
+            self.eating_in = 0
+            if self.lure is not None and self.lure in tteok:
+                tteok.remove(self.lure)
+            self.lure = None
+            self.path.clear()
+            self.repath_in = 0
+        if self.lure is not None and (self.lure not in tteok or
+                                     self.lure.eater not in (None, self)):
             self.lure = None
             self.path.clear()
             self.repath_in = 0
         if self.lure is None:
             candidates = sorted((item for item in tteok
-                                 if hypot(item.x - self.x, item.y - self.y) <= LURE_RADIUS),
+                                 if item.eater is None and hypot(item.x - self.x, item.y - self.y) <= LURE_RADIUS),
                                 key=lambda item: hypot(item.x - self.x, item.y - self.y))
             for item in candidates:
                 if route((self.x, self.y), (item.x, item.y)):
@@ -205,9 +213,13 @@ class Dokkaebi:
                     break
         if self.lure is not None:
             self.behavior = 'lure'
-            if hypot(self.lure.x - self.x, self.lure.y - self.y) <= EAT_DISTANCE:
-                tteok.remove(self.lure)
-                self.lure = None
+            distance = hypot(self.lure.x - self.x, self.lure.y - self.y)
+            # 플레이어가 떡 위에 서 있어도 충돌 경계에서 먹기를 시작한다.
+            covered = (hypot(player.x - self.lure.x, player.y - self.lure.y) <= EAT_DISTANCE
+                       and distance <= FOLLOW_DISTANCE + EAT_DISTANCE
+                       and clear_path((self.x, self.y), (self.lure.x, self.lure.y)))
+            if distance <= EAT_DISTANCE + 1e-6 or covered:
+                self.lure.eater = self
                 self.eating_in = EATING_SECONDS
                 self.behavior = 'eat'
                 self.path.clear()

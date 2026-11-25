@@ -7,11 +7,12 @@ EATING_SECONDS = 3.0
 EAT_DISTANCE = 24
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(eq=False)
 class DroppedTteok:
     x: float
     y: float
     color: str
+    eater: object = None
 
 
 class TteokSupply:
