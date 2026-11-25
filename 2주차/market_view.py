@@ -27,7 +27,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     x, y, w, h = CHECKOUT
     box((x - cx - CHECKOUT_RANGE, y - cy - CHECKOUT_RANGE,
          w + CHECKOUT_RANGE * 2, h + CHECKOUT_RANGE * 2), (242, 219, 148))
-    art.text('주의: 계산대 접근 시 제출·종료', x + w / 2 - cx, y - cy - 85, 23, center=True)
+    art.text('주의: 계산대 접근 시 제출 후 종료', x + w / 2 - cx, y - cy - 85, 23, center=True)
     art.draw('environment/checkout', (x - cx, y - cy, w, h), trim=True)
     art.text('계산대 / 등급 평가', x + w / 2 - cx, y + h + 24 - cy, 23, center=True)
     if cart_sprite is not None:
@@ -64,7 +64,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     clip()
     box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
     art.text('WASD / 방향키 이동   Shift 달리기   E 매대 보기   R 카트 회수 / 꺼내기', 24, VIEW_H + 21, 23)
-    art.text('계산대 접근: 제출·종료   E: 매대 보기   Space: 바람떡   Esc: 로비', 24, VIEW_H + 51, 21)
+    art.text('계산대 접근: 제출 후 종료   E: 매대 보기   Space: 바람떡   Esc: 로비', 24, VIEW_H + 51, 21)
 
 
 def product_slots():

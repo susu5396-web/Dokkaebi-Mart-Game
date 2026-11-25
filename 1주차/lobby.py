@@ -221,7 +221,7 @@ class LobbyUI:
                       BLUE if stage == self.ranking_stage else LOBBY_MUTED, center=True)
         self.art('crown_icon', (516, 338, 26, 24))
         self.text('장보기 등급 랭킹', 550, 351, 20, max_width=220)
-        self.text('등급 → 점수 → 정확도 → 시간', 641, 327, 12, LOBBY_MUTED, center=True)
+        self.text('등급 > 점수 > 정확도 > 시간', 641, 327, 12, LOBBY_MUTED, center=True)
         self.art('badge', (512, 294, 258, 25), stretch=True)
         self.text('순위', 535, 307, 12, center=True)
         self.text('닉네임', 615, 307, 12, center=True)
@@ -257,7 +257,7 @@ class LobbyUI:
         if ending:
             self.text("완료 화면 미리보기 / 개발 전용", 400, 490, 16, BLUE, center=True)
             self.text("장보기 완료!", 400, 300, 28, center=True)
-            self.text("더 빠른 시간으로 최고 기록에 도전하세요.", 400, 257, 18, center=True)
+            self.text("더 정확하고 빠른 장보기로 높은 등급에 도전하세요.", 400, 257, 18, center=True)
             self.text("스테이지별 랭킹에서 내 기록을 확인할 수 있어요.", 400, 229, 18, center=True)
         else:
             self.text("스테이지 미리보기", 400, 490, 16, BLUE, center=True)

@@ -25,4 +25,4 @@ def rank_key(result):
 
 
 def format_grade(result):
-    return f"{result['grade']} · {result['score']:.1f}점"
+    return f"{result['grade']} / {result['score']:.1f}점"
