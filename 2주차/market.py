@@ -133,7 +133,7 @@ class Market:
         if self.state.outcome == 'success':
             self.session.complete_stage(self.stage)
             self.new_record = self.session.records.record(
-                self.stage, self.session.nickname, self.state.elapsed_ms)
+                self.stage, self.session.nickname, self.state.result)
             self.keys.clear()
             self.actor.moving = False
 

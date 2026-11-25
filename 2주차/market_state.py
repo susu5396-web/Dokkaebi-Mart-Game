@@ -1,5 +1,6 @@
 """화면과 독립된 한 판의 상품 배치 및 카트 데이터."""
 import random
+from grading import evaluate
 from catalog import PRODUCTS, GROUPS
 from market_cart import Cart
 from market_world import Actor
@@ -27,6 +28,7 @@ class MarketState:
         self.remaining = 240.0
         self.time_limit = self.remaining
         self.outcome = None
+        self.result = None
 
     @property
     def inventory(self):
@@ -60,14 +62,9 @@ class MarketState:
             return []
         if self.cart is None:
             return []
-        differences = []
-        for pid in dict.fromkeys((*self.required, *self.inventory)):
-            delta = self.required.get(pid, 0) - self.inventory.get(pid, 0)
-            if delta:
-                differences.append((pid, delta))
-        if not differences:
-            self.outcome = 'success'
-        return differences
+        self.result = evaluate(self.required, self.inventory, self.elapsed_ms, round(self.time_limit * 1000))
+        self.outcome = 'success'
+        return []
 
     def update(self, dt):
         if self.outcome is not None:
