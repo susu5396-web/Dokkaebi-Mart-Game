@@ -52,7 +52,7 @@ class Week3Tests(unittest.TestCase):
         self.assertEqual(movement_speed(cart), 300)
         cart.inventory = {'milk': 5}
         self.assertEqual(movement_speed(cart), 270)
-        self.assertEqual(movement_speed(cart, enemy=True), 240)
+        self.assertEqual(movement_speed(cart, enemy=True), 195)
         cart.inventory['milk'] = 1000
         self.assertEqual(movement_speed(cart), 120)
 
@@ -146,3 +146,18 @@ class Week3Tests(unittest.TestCase):
             self.assertFalse(food)
             self.assertEqual(enemy.behavior, 'chase')
             self.assertTrue(enemy.moving)
+
+    def test_theft_pause_stops_fleeing_but_food_still_has_priority(self):
+        from market_dokkaebi import Dokkaebi
+        from market_tteok import DroppedTteok
+        enemy = Dokkaebi(500, 500, pause_in=1)
+        enemy.cart = Cart(enemy)
+        player = Actor(x=500, y=1000)
+        for _ in range(10):
+            enemy.update(.05, player)
+        self.assertEqual(enemy.behavior, 'pause')
+        self.assertEqual((enemy.x, enemy.y), (500, 500))
+        food = [DroppedTteok(500, 700, 'white')]
+        enemy.update(.05, player, [enemy], food)
+        self.assertEqual(enemy.behavior, 'lure')
+        self.assertGreater(enemy.y, 500)

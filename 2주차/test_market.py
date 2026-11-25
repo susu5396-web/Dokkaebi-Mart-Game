@@ -328,6 +328,46 @@ class SceneTests(unittest.TestCase):
         self.assertIn('ui/minimap_panel', names)
         self.assertFalse(any('minimap_locked' in name for name in names))
 
+    def test_r_recovers_from_behind_and_protects_for_four_seconds(self):
+        market = self.encounter()
+        enemy = market.dokkaebi[0]
+        enemy.direction = 'right'
+        original = market.cart
+        market.steal_cart(enemy)
+        self.assertEqual(enemy.cart.x - market.actor.x, 180)
+        self.assertIs(market.recoverable_enemy(), enemy)
+        self.key(self.p.SDLK_r)
+        self.assertIs(market.cart, original)
+        self.key(self.p.SDLK_r, up=True)
+        for _ in range(78):
+            market.update(.05)
+        self.assertIs(market.cart, original)
+        for _ in range(4):
+            market.update(.05)
+        self.assertIsNone(market.cart)
+
+    def test_holding_r_recovers_on_approach_without_crossing_shelf(self):
+        market = self.encounter()
+        enemy = market.dokkaebi[0]
+        enemy.x, enemy.y, enemy.direction = 780, 1950, 'right'
+        original = market.cart
+        market.steal_cart(enemy)
+        self.key(self.p.SDLK_r)
+        self.assertIsNone(market.cart)
+        market.actor.x = 630
+        market.update(.01)
+        self.assertIs(market.cart, original)
+        self.key(self.p.SDLK_r, up=True)
+        market.theft_grace = 0
+        enemy.behavior = 'chase'
+        market.steal_cart(enemy)
+        market.actor.x, market.actor.y = 150, 250
+        enemy.x, enemy.y, enemy.direction = 250, 150, 'left'
+        enemy.cart.follow(enemy)
+        self.assertIsNone(market.recoverable_enemy())
+        market.interact_cart()
+        self.assertIsNone(market.cart)
+
     def test_tteok_input_reset_and_warning_in_shelf_view(self):
         market = self.game.market
         market.reset()
