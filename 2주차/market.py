@@ -12,7 +12,7 @@ from market_balance import (movement_speed, RUN_MULTIPLIER, RECOVERY_RANGE,
 from market_warning import ProximityWarning
 from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
-    PLAYER_RADIUS, ENEMY_RADIUS, STEAL_RANGE)
+    PLAYER_RADIUS, ENEMY_RADIUS, STEAL_RANGE, STOLEN_CART_LIMIT)
 from market_hud import MarketHUD, draw_banish_supply
 from market_view import draw_world, draw_shelf, product_slots
 from market_result import draw_result, RESULT_BUTTON
@@ -86,13 +86,14 @@ class Market:
             return False
         enemy.pause_in = THEFT_PAUSE
         enemy.cart = self.cart
+        enemy.escape_in = STOLEN_CART_LIMIT
         enemy.cart.owner = enemy
         self.state.cart = None
         enemy.cart.follow(enemy)
         enemy.path.clear()
         enemy.repath_in = 0
         self.hud.offset = 0
-        self.message = '카트를 빼앗겼습니다! 가까이에서 R로 회수하거나 보관소로 가세요.'
+        self.message = '카트를 빼앗겼습니다! 5초 안에 Space로 퇴치하거나 R로 회수하세요.'
         self.message_time = 3
         return True
 
@@ -155,6 +156,7 @@ class Market:
         elif enemy is not None:
             enemy.pause_in = RECOVERY_PAUSE
             self.state.cart, enemy.cart = enemy.cart, None
+            enemy.escape_in = 0
             enemy.path.clear()
             enemy.repath_in = 0
             self.message = '기존 카트와 모든 상품을 되찾았습니다!'

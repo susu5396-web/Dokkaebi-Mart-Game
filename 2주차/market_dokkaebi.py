@@ -13,6 +13,7 @@ PLAYER_RADIUS = 63
 ENEMY_RADIUS = 57
 FOLLOW_DISTANCE = PLAYER_RADIUS + ENEMY_RADIUS
 STEAL_RANGE = FOLLOW_DISTANCE + 12
+STOLEN_CART_LIMIT = 5.0
 RESPAWN_DELAY = 5.0
 VANISH_DURATION = .6
 REPATH_INTERVAL = .25
@@ -118,6 +119,7 @@ class Dokkaebi:
     phase: str = 'active'
     respawn_in: float = 0
     cart: object = None
+    escape_in: float = 0
     behavior: str = 'chase'
     lure: object = None
     eating_in: float = 0
@@ -135,6 +137,7 @@ class Dokkaebi:
         self.eating_in = 0
         self.pause_in = 0
         self.behavior = 'chase'
+        self.escape_in = 0
         self.phase = 'vanishing'
         self.respawn_in = RESPAWN_DELAY
         self.moving = False
@@ -256,6 +259,16 @@ class Dokkaebi:
                     self.repath_in = 0
                     self.animation = 0
             return
+        if self.cart is not None:
+            self.escape_in = max(0, self.escape_in - elapsed)
+            if self.escape_in <= 1e-6:
+                # 제한 시간 내 회수하지 못한 카트와 상품은 함께 사라진다.
+                self.cart.owner = None
+                self.cart = None
+                self.banish()
+                return
+        else:
+            self.escape_in = 0
         self.moving = False
         player = target
         target = self.choose_behavior(elapsed, player, tteok if tteok is not None else [])
