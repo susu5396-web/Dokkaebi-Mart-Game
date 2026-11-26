@@ -90,13 +90,11 @@ class Art:
         return self.fonts[key]
 
     def text(self, value, x, y, size=18, color=INK, center=False, max_width=None, bold=False, regular=False):
-        # Thin product labels are rasterized at the actual display resolution.
-        # Downsampling already small strokes from the logical canvas loses detail.
+        # 모든 글자를 실제 출력 크기로 래스터화해 논리 화면 축소에 따른 획 손실을 줄인다.
         scale = 1.0
-        if regular:
-            sx, sy = ctypes.c_float(), ctypes.c_float()
-            p.SDL_RenderGetScale(renderer(), ctypes.byref(sx), ctypes.byref(sy))
-            scale = max(.01, sy.value)
+        sx, sy = ctypes.c_float(), ctypes.c_float()
+        p.SDL_RenderGetScale(renderer(), ctypes.byref(sx), ctypes.byref(sy))
+        scale = max(.01, sy.value)
         font = self.font(max(1, round(size * scale)), bold, regular)
         def width():
             w, h = ctypes.c_int(), ctypes.c_int()
@@ -107,19 +105,17 @@ class Art:
             font = self.font(max(1, round(size * scale)), bold, regular)
         if center:
             x -= width() / 2
-        if regular:
-            surface = p.TTF_RenderUTF8_Blended(font.font, value.encode('utf-8'), p.SDL_Color(*color, 255))
-            texture = p.SDL_CreateTextureFromSurface(renderer(), surface)
-            w, h = surface.contents.w / scale, surface.contents.h / scale
-            p.SDL_FreeSurface(surface)
-            try:
-                p.SDL_SetTextureScaleMode(texture, p.SDL_ScaleModeLinear)
-                dst = p.SDL_Rect(round(x), round(y - h / 2), round(w), round(h))
-                p.SDL_RenderCopy(renderer(), texture, None, ctypes.byref(dst))
-            finally:
-                p.SDL_DestroyTexture(texture)
-            return
-        font.draw(x, p.open_canvas.__globals__['canvas_height'] - y, value, color)
+        surface = p.TTF_RenderUTF8_Blended(font.font, value.encode('utf-8'), p.SDL_Color(*color, 255))
+        texture = p.SDL_CreateTextureFromSurface(renderer(), surface)
+        w, h = surface.contents.w / scale, surface.contents.h / scale
+        p.SDL_FreeSurface(surface)
+        try:
+            p.SDL_SetTextureScaleMode(texture, p.SDL_ScaleModeLinear)
+            dst = p.SDL_Rect(round(x), round(y - h / 2), round(w), round(h))
+            p.SDL_RenderCopy(renderer(), texture, None, ctypes.byref(dst))
+        finally:
+            p.SDL_DestroyTexture(texture)
+        return
 
     def lines(self, value, x, y, width, size=16, color=INK, bold=False, regular=False):
         # 한국어 긴 상품명은 단어 경계 없이도 두 줄로 읽을 수 있게 한다.
