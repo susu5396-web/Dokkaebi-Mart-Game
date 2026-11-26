@@ -63,8 +63,6 @@ class MarketHUD:
             art.text(CATEGORIES[i], rx + rw / 2, 83, 21, center=True)
             for divider in range(1, 4):
                 box((rx + 3, ry + rh * divider / 4, rw - 6, 2), (155, 180, 157))
-        depot_x, depot_y = mx + CART_DEPOT[0] / WORLD_W * mw, my + CART_DEPOT[1] / WORLD_H * mh
-        box((depot_x - 5, depot_y - 5, 10, 10), (30, 150, 110))
         px, py = mx + actor.x / WORLD_W * mw, my + actor.y / WORLD_H * mh
         box((px - 7.5, py - 7.5, 15, 15), (255, 255, 255))
         box((px - 5, py - 5, 10, 10), (30, 100, 221))
@@ -72,10 +70,10 @@ class MarketHUD:
             if enemy.phase != 'active':
                 continue
             gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
-            color = (210, 54, 45) if enemy.cart is not None else (126, 67, 170)
+            color = (210, 54, 45) if enemy.stolen_pid is not None else (126, 67, 170)
             box((gx - 7, gy - 7, 14, 14), (255, 255, 255))
             box((gx - 5, gy - 5, 10, 10), color)
-        art.text('파랑: 플레이어  보라: 도깨비  빨강: 도난  초록: 보관소',
+        art.text('파랑: 플레이어  보라: 도깨비  빨강: 상품 도난',
                  VIEW_W + 210, 249, 16, center=True)
         paper(LIST_RECT, header=True, decorated=True)
         art.text('장보기 목록', VIEW_W + 230, 318, 31, center=True)
@@ -106,7 +104,7 @@ class MarketHUD:
             box((sx + sw - 46, sy + 34, 43, 28), TEAL)
             art.text(f'x{state.inventory[pid]}', sx + sw - 25, sy + 48, 20, (255, 255, 255), True)
         if not state.inventory:
-            art.text('R: 카트 회수 / 보관소' if state.cart is None else '카트가 비어 있습니다', VIEW_W + 210, 932, 21, center=True)
+            art.text('카트가 비어 있습니다', VIEW_W + 210, 932, 21, center=True)
         if len(state.inventory) > 6:
             art.text('마우스 휠: 다른 상품 보기', VIEW_W + 210, 932, 21, center=True)
 

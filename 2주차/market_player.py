@@ -1,4 +1,4 @@
-"""6열 9행 플레이어 단독 시트의 대기/걷기/달리기 재생."""
+"""6열 9행 플레이어·카트 시트의 대기/걷기/달리기 재생."""
 import ctypes
 import pico2d as p
 from PIL import Image
@@ -7,7 +7,7 @@ from market_art import ROOT, renderer
 
 class PlayerSprite:
     def __init__(self):
-        path = ROOT.parent / '3주차/assets/characters/player_solo_sheet.png'
+        path = ROOT.parent / '1주차' / 'player_sheet.png'
         self.image = p.load_image(str(path))
         p.SDL_SetTextureScaleMode(self.image.texture, p.SDL_ScaleModeLinear)
         self.frames = {}
@@ -31,7 +31,7 @@ class PlayerSprite:
                     top, bottom = max(0, top - 2), min(sheet.height, bottom + 2)
                     a, b, c, d = strip.crop((0, top, strip.width, bottom)).getbbox()
                     self.frames[row, col] = (left + a, top + b, c - a, d - b)
-        self.scale = 104 / max(max(frame[2:]) for frame in self.frames.values())
+        self.scale = (104 * 1.2) / max(max(frame[2:]) for frame in self.frames.values())
 
     def draw(self, actor, x, y):
         direction = {'down': 0, 'right': 1, 'left': 1, 'up': 2}[actor.direction]

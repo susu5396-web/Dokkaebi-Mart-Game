@@ -3,7 +3,6 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from heapq import heappop, heappush
 from math import hypot, cos, sin, atan2, tau
-from market_balance import movement_speed
 from market_tteok import LURE_RADIUS, EATING_SECONDS, EAT_DISTANCE
 
 from market_world import SHELVES, CHECKOUT, can_stand, DOKKAEBI_DEN, dokkaebi_dens
@@ -118,7 +117,7 @@ class Dokkaebi:
 
     phase: str = 'active'
     respawn_in: float = 0
-    cart: object = None
+    stolen_pid: str | None = None
     escape_in: float = 0
     behavior: str = 'chase'
     lure: object = None
@@ -129,8 +128,7 @@ class Dokkaebi:
     def banish(self):
         if self.phase != 'active':
             return False
-        if self.cart is not None:
-            return False
+        self.stolen_pid = None
         if self.lure is not None and self.lure.eater is self:
             self.lure.eater = None
         self.lure = None
@@ -194,7 +192,7 @@ class Dokkaebi:
         return best
 
     def choose_behavior(self, dt, player, tteok):
-        """우선순위 선택: 먹기 유지 → 바람떡 → 카트 도주 → 플레이어 추적."""
+        """우선순위 선택: 먹기 유지 → 바람떡 → 상품 도주 → 플레이어 추적."""
         if self.eating_in > 0:
             self.eating_in = max(0, self.eating_in - dt)
             if self.eating_in > 1e-6:
@@ -238,7 +236,7 @@ class Dokkaebi:
         if self.pause_in > 0:
             self.behavior = 'pause'
             return None
-        self.behavior = 'flee' if self.cart is not None else 'chase'
+        self.behavior = 'flee' if self.stolen_pid is not None else 'chase'
         return player
 
     def update(self, dt, target, others=(), tteok=None):
@@ -259,12 +257,9 @@ class Dokkaebi:
                     self.repath_in = 0
                     self.animation = 0
             return
-        if self.cart is not None:
+        if self.stolen_pid is not None:
             self.escape_in = max(0, self.escape_in - elapsed)
             if self.escape_in <= 1e-6:
-                # 제한 시간 내 회수하지 못한 카트와 상품은 함께 사라진다.
-                self.cart.owner = None
-                self.cart = None
                 self.banish()
                 return
         else:
@@ -294,7 +289,7 @@ class Dokkaebi:
         elif self.repath_in <= 0 or not self.path:
             self.path = route(start, goal)
             self.repath_in = REPATH_INTERVAL
-        budget = movement_speed(self.cart, enemy=True) * dt
+        budget = (225 if fleeing else 345) * dt
         while self.path and budget > 0:
             tx, ty = self.path[0]
             dx, dy = tx - self.x, ty - self.y
@@ -349,8 +344,8 @@ class DokkaebiSprite:
         if actor.phase == 'hidden':
             return
         direction = {'down': 0, 'right': 1, 'left': 1, 'up': 2}[actor.direction]
-        row = direction + (9 if actor.cart is not None else 3 if actor.moving else 0)
-        column = int(actor.animation) % (6 if actor.moving or actor.cart is not None else 4)
+        row = direction + (9 if actor.stolen_pid is not None else 3 if actor.moving else 0)
+        column = int(actor.animation) % (6 if actor.moving or actor.stolen_pid is not None else 4)
         texture = self.image.texture
         if actor.phase == 'vanishing':
             row = 12

@@ -192,7 +192,7 @@ class LobbyUI:
         self.text("오늘의 장보기 준비", 48, 466, 19, TEAL)
         self.text("바늘 맞추기 4회 · 기본 1개 + 성공 보너스 = 바람떡 최대 5개", 48, 442, 13)
         rounded_box((530, 434, 237, 43), CREAM, 9)
-        self.text("Space  퇴치     R  카트 회수", 649, 462, 13, TEAL, center=True)
+        self.text("Space  도깨비 퇴치 · 상품 회수", 649, 462, 13, TEAL, center=True)
         self.text("E  매대 확인     Shift  달리기", 649, 442, 12, LOBBY_MUTED, center=True)
 
         panel((16, 112, 470, 295))
