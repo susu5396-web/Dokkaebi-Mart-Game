@@ -7,6 +7,7 @@ from time import perf_counter
 
 import pico2d
 from settings import WIDTH, HEIGHT, FONT_PATH
+from ui_theme import paper, rounded, tape, PAPER, MINT, TEAL, BORDER, BACKGROUND
 
 NAVY = (25, 48, 88)
 BLUE = (66, 115, 180)
@@ -95,22 +96,38 @@ class NicknameUI:
         self.focus(False)
 
     def draw(self, x, y):
-        centered(self.title_font, '닉네임을 입력해주세요', 393)
-        centered(self.small, '마트에서 사용할 이름을 알려주세요', 335, MUTED)
+        # 입력·클릭 영역을 유지하고 회원증 모양으로 구성한다.
+        rounded((0, 0, WIDTH, HEIGHT), BACKGROUND, 0)
+        for left in range(20, WIDTH, 80):
+            rounded((left, 0, 2, HEIGHT), (224, 232, 207), 0)
+        paper((67, 62, 666, 490), decorated=True)
+        rounded((310, 78, 180, 28), MINT, 12)
+        centered(self.small, 'DOKKAEBI MART', 508, TEAL)
+        centered(self.title_font, '도깨비 마트 회원증', 451, NAVY)
+        centered(self.small, '장보기를 시작할 이름을 알려주세요', 405, MUTED)
+        self.small.draw(132, 321, '닉네임', TEAL)
+        rounded((FIELD[0], HEIGHT - FIELD[1] - FIELD[3], FIELD[2], FIELD[3]),
+                TEAL if self.focused else BORDER, 12)
+        rounded((FIELD[0] + 2, HEIGHT - FIELD[1] - FIELD[3] + 2, FIELD[2] - 4, FIELD[3] - 4),
+                (255, 254, 248), 10)
         display = self.value + self.composition
-        self.font.draw(153, 254, display or '닉네임', NAVY if display else MUTED)
+        self.font.draw(153, 254, display or '이름을 입력하세요', NAVY if display else MUTED)
         end_x = 153 + text_width(self.font, display)
         if self.composition:
             start_x = 153 + text_width(self.font, self.value)
-            rounded_box((start_x, 235, max(2, end_x - start_x), 2), BLUE, 0)
+            rounded_box((start_x, 235, max(2, end_x - start_x), 2), TEAL, 0)
         if self.focused and perf_counter() % 1 < .5:
-            rounded_box((end_x + 3, 237, 2, 30), BLUE, 0)
-        self.small.draw(131, 199, '한글 / 영문 / 숫자 / 최대 12자', MUTED)
+            rounded_box((end_x + 3, 237, 2, 30), TEAL, 0)
+        self.small.draw(131, 199, '한글 / 영문 / 숫자 · 최대 12자', MUTED)
         self.small.draw(620, 199, f'{len(self.value)} / 12', MUTED)
         if self.error:
-            centered(self.small, self.error, 185, (177, 65, 56))
-        for rect, label, color in ((BACK, '뒤로', NAVY), (CONFIRM, '확인', (255, 255, 255))):
+            centered(self.small, self.error, 178, (177, 65, 56))
+        for rect, label, primary in ((BACK, '돌아가기', False), (CONFIRM, '회원증 발급', True)):
             left, bottom, width, height = rect
+            hovered = inside(x, y, rect)
+            rounded((left, HEIGHT - bottom - height + 3, width, height), BORDER, 14)
+            fill = (68, 116, 105) if primary and hovered else (97, 145, 123) if primary else MINT if hovered else PAPER
+            rounded((left, HEIGHT - bottom - height, width, height), fill, 14)
             self.font.draw(left + (width - text_width(self.font, label)) / 2,
-                           bottom + height / 2, label, BLUE if inside(x, y, rect) else color)
-
+                           bottom + height / 2, label, (255, 255, 245) if primary else NAVY)
+        centered(self.small, '오늘도 즐거운 장보기!', 72, TEAL)
