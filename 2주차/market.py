@@ -8,7 +8,7 @@ from market_art import Art, VIEW_W
 from market_player import PlayerSprite
 from market_cart import Cart, CartSprite
 from market_balance import (movement_speed, RUN_MULTIPLIER, RECOVERY_RANGE,
-                            RECOVERY_PROTECTION, THEFT_PAUSE, RECOVERY_PAUSE)
+                            RECOVERY_PROTECTION, BANISH_PROTECTION, THEFT_PAUSE, RECOVERY_PAUSE)
 from market_warning import ProximityWarning
 from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
@@ -118,6 +118,9 @@ class Market:
             cart.x, cart.y = enemy.x, enemy.y
             self.loose_carts.append(cart)
         if enemy.banish():
+            # 입력은 update의 접촉·강탈 판정보다 먼저 처리한다.
+            # 같은 프레임의 다른 도깨비도 카트를 빼앗지 못하게 보호한다.
+            self.theft_grace = max(self.theft_grace, BANISH_PROTECTION)
             self.tteok.spend()
             self.message = f'도깨비 퇴치! 남은 바람떡 {self.tteok.remaining}개 / 남겨진 카트는 R로 회수'
             self.warning.update(0, self.actor, self.dokkaebi)
