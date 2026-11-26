@@ -471,6 +471,7 @@ class SceneTests(unittest.TestCase):
         self.key(self.p.SDLK_ESCAPE)
         self.assertEqual(game.scene, 'lobby')
         self.assertTrue(game.running)
+        self.assertIsNone(game.preparation)
 
     def test_shopping_round_trip(self):
         p, game = self.p, self.game

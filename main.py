@@ -113,6 +113,7 @@ class Game:
         self.nickname_ui.focus(False)
         if self.scene in ('stage', 'preparation') and self.pending_scene == 'lobby':
             self.session.selected_stage = None
+            self.preparation = None
         self.scene = self.pending_scene
         self.pending_scene = None
         if self.scene == 'preparation':
@@ -120,8 +121,7 @@ class Game:
         if self.scene == 'stage':
             if self.market is None:
                 self.market = Market(self.session)
-            else:
-                self.market.reset(charges=self.preparation.reward if self.preparation is not None and self.preparation.done else 1)
+            self.market.reset(charges=self.preparation.reward if self.preparation is not None and self.preparation.done else 1)
             self.preparation = None
         self.configure_renderer()
         if self.scene == "nickname":
