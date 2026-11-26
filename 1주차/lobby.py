@@ -37,6 +37,20 @@ RANK_PREVIOUS = (516, 164, 48, 24)
 RANK_NEXT = (718, 164, 48, 24)
 RANK_PAGE_SIZE = 4
 
+CREAM = (255, 252, 241)
+BORDER = (161, 185, 189)
+TEAL = (48, 112, 119)
+SHADOW = (211, 220, 204)
+GOLD = (248, 205, 111)
+
+
+def panel(rect, fill=CREAM, border=BORDER, radius=14, shadow=True):
+    x, y, w, h = rect
+    if shadow:
+        rounded_box((x, y - 4, w, h), SHADOW, radius)
+    rounded_box(rect, border, radius)
+    rounded_box((x + 2, y + 2, w - 4, h - 4), fill, max(0, radius - 2))
+
 
 class LobbyUI:
     def __init__(self, session, development_mode=False):
@@ -113,11 +127,15 @@ class LobbyUI:
     def button(self, rect, label, mouse, primary=False, enabled=True, size=16):
         x, y, w, h = rect
         hovered = enabled and inside(*mouse, rect)
-        # 작은 확대에도 클릭 판정은 원래 버튼 사각형으로 유지한다.
-        amount = 2 if hovered else 0
-        self.art("button_primary" if primary and enabled else "button_secondary",
-                 (x - amount, y - amount, w + amount * 2, h + amount * 2), stretch=True)
-        color = (255, 255, 255) if primary and enabled else NAVY if enabled else LOBBY_MUTED
+        fill = (62, 132, 139) if primary else (243, 248, 241)
+        if not enabled:
+            fill = (226, 231, 221)
+        elif hovered:
+            fill = (44, 111, 119) if primary else (225, 239, 229)
+        panel(rect, fill, TEAL if primary and enabled else BORDER, radius=12)
+        if primary and enabled:
+            rounded_box((x + 15, y + h - 5, w - 30, 1), (133, 182, 177), 0)
+        color = (255, 255, 245) if primary and enabled else NAVY if enabled else LOBBY_MUTED
         self.text(label, x + w / 2, y + h / 2 + 1, size, color, center=True)
 
     def click(self, x, y):
@@ -163,20 +181,32 @@ class LobbyUI:
     def draw(self, mouse):
         rounded_box((0, 0, WIDTH, HEIGHT), LOBBY_BACKGROUND, 0)
         self.art("market_banner", HEADER_MARKET, stretch=True)
-        self.art("panel_flat", ACCOUNT_PANEL, stretch=True, tint=LOBBY_ACCOUNT)
+        panel(ACCOUNT_PANEL)
         self.text("닉네임", 590, 577, 12, LOBBY_MUTED)
         self.text(self.session.nickname, 590, 554, 20, max_width=180)
         self.button(LOGOUT, "로그아웃", mouse, size=14)
         self.button(QUIT, "종료", mouse, size=14)
 
-        self.art("panel_flat", (16, 423, 768, 65), stretch=True)
+        panel((16, 423, 768, 65), (235, 244, 229))
+        rounded_box((31, 437, 5, 37), TEAL, 2)
+        self.text("오늘의 장보기 준비", 48, 466, 19, TEAL)
+        self.text("바늘 맞추기 4회 · 기본 1개 + 성공 보너스 = 바람떡 최대 5개", 48, 442, 13)
+        rounded_box((530, 434, 237, 43), CREAM, 9)
+        self.text("Space  퇴치     R  카트 회수", 649, 462, 13, TEAL, center=True)
+        self.text("E  매대 확인     Shift  달리기", 649, 442, 12, LOBBY_MUTED, center=True)
 
-        self.art("panel_flat", (16, 112, 470, 295), stretch=True)
+        panel((16, 112, 470, 295))
         self.art("cart_icon", (33, 366, 32, 29))
         self.text("스테이지 선택", 76, 380, 24)
-        rounded_box((34, 361, 434, 1), (129, 154, 194), 0)
-        self.art("stage_card_flat", STAGE_ONE, stretch=True)
-        self.art("stage_card_flat" if self.session.stage2_unlocked else "stage_locked_flat", STAGE_TWO, stretch=True)
+        rounded_box((34, 361, 434, 2), (209, 223, 215), 0)
+        for stage, rect in ((1, STAGE_ONE), (2, STAGE_TWO)):
+            unlocked = stage == 1 or self.session.stage2_unlocked
+            selected = self.session.selected_stage == stage
+            hovered = unlocked and inside(*mouse, rect)
+            fill = (232, 245, 233) if selected else (245, 249, 240) if unlocked else (233, 234, 225)
+            panel(rect, fill, TEAL if selected or hovered else BORDER, radius=15)
+            x, y, w, h = rect
+            rounded_box((x + 12, y + h - 9, w - 24, 4), TEAL if selected else GOLD if unlocked else BORDER, 2)
         self.text("STAGE 1", 137, 328, 24, center=True)
         self.text("STAGE 2", 360, 328, 24, (104, 108, 114), center=True)
         self.art("badge", (77, 291, 120, 24), stretch=True)
@@ -205,15 +235,14 @@ class LobbyUI:
                   400, 21, 12, LOBBY_MUTED, center=True, max_width=760)
 
     def draw_ranking(self, mouse):
-        border = (129, 154, 194)
+        border = BORDER
         # 뒤쪽 인덱스를 먼저 그리고 선택한 탭을 앞쪽 종이에 연결한다.
         for stage, rect in RANK_TABS.items():
             rounded_box(rect, border, 8)
             x, y, w, h = rect
             rounded_box((x + 2, y + 2, w - 4, h - 4),
                         LOBBY_PANEL if stage == self.ranking_stage else LOBBY_STAGE, 7)
-        rounded_box((498, 112, 286, 266), border, 10)
-        rounded_box((500, 114, 282, 262), LOBBY_PANEL, 8)
+        panel((498, 112, 286, 266), LOBBY_PANEL, border, radius=12)
         x, y, w, h = RANK_TABS[self.ranking_stage]
         rounded_box((x + 2, 371, w - 4, 10), LOBBY_PANEL, 0)
         for stage, rect in RANK_TABS.items():
@@ -233,8 +262,9 @@ class LobbyUI:
         for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
             cy = 280 - (index - start) * 27
             color = BLUE if name == self.session.nickname else NAVY
-            if name == self.session.nickname:
-                rounded_box((512, cy - 12, 258, 24), LOBBY_STAGE, 5)
+            if name == self.session.nickname or (index - start) % 2 == 0:
+                rounded_box((512, cy - 12, 258, 24),
+                            (224, 239, 228) if name == self.session.nickname else (245, 240, 222), 5)
             rank = next(i + 1 for i, row in enumerate(rows) if rank_key(row[1]) == rank_key(result))
             self.text(str(rank), 535, cy, 14, color, center=True, max_width=38)
             self.text(name, 615, cy, 14, color, center=True, max_width=100)
