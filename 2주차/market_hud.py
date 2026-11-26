@@ -1,4 +1,5 @@
 """요구 목록은 표시 전용이며 카트 슬롯만 버리기를 처리한다."""
+from ui_theme import paper, rounded, MINT, TEAL, BORDER, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
 from market_art import box, VIEW_W, SCREEN_H
 from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
@@ -43,11 +44,12 @@ class MarketHUD:
             self.slots(state)
 
     def draw(self, art, state, actor, dokkaebi=()):
-        box((VIEW_W, 0, 420, SCREEN_H), (224, 232, 226))
-        art.draw('ui/timer_panel', (16, 16, 364, 122))
-        art.text(f'{int(state.remaining)} 초', 232, 81, 39, color=timer_color(state.remaining), center=True)
+        box((VIEW_W, 0, 420, SCREEN_H), BACKGROUND)
+        paper((16, 22, 364, 100))
+        art.text('남은 시간', 47, 49, 20, color=TEAL)
+        art.text(f'{int(state.remaining)} 초', 232, 80, 39, color=timer_color(state.remaining), center=True)
         # 지도에는 매대 카테고리와 플레이어만 표시한다.
-        art.draw('ui/minimap_panel', MAP_RECT, trim=True, fit=False)
+        paper(MAP_RECT, header=True, decorated=True)
         art.text('마트 지도', VIEW_W + 230, 47, 30, center=True)
         mx, my, mw, mh = VIEW_W + 30, 90, 358, 154
         for i, (sx, sy, sw, sh) in enumerate(SHELVES):
@@ -75,7 +77,7 @@ class MarketHUD:
             box((gx - 5, gy - 5, 10, 10), color)
         art.text('파랑: 플레이어  보라: 도깨비  빨강: 도난  초록: 보관소',
                  VIEW_W + 210, 249, 16, center=True)
-        art.draw('ui/shopping_list_panel', LIST_RECT, trim=True, fit=False)
+        paper(LIST_RECT, header=True, decorated=True)
         art.text('장보기 목록', VIEW_W + 230, 318, 31, center=True)
         x, y, w, h = LIST_RECT
         for index, (pid, count) in enumerate(state.required.items()):
@@ -83,21 +85,25 @@ class MarketHUD:
             cy = y + 95 + index * 47
             art.draw('icons/' + product.icon, (x + 14, cy - 26, 55, 53), trim=True)
             art.lines(product.name, x + 202, cy, 250, 26, regular=True)
-            art.text(f'{count}개', x + 357, cy, 26, center=True)
+            complete = state.inventory.get(pid, 0) >= count
+            if complete:
+                rounded((x + 6, cy - 20, 4, 39), TEAL, 2)
+            art.text('완료' if complete else f'{count}개', x + 352, cy, 24,
+                     color=TEAL if complete else (40, 61, 83), center=True)
             if index < len(state.required) - 1:
-                box((x + 20, cy + 24, w - 40, 1), (180, 205, 222))
-        art.draw('ui/cart_inventory_panel', CART_RECT, trim=True, fit=False)
+                box((x + 20, cy + 24, w - 40, 1), (215, 222, 201))
+        paper(CART_RECT, header=True, decorated=True)
         art.text('카트 인벤토리', VIEW_W + 230, 648, 31, center=True)
         art.text('상품 클릭: 1개 버리기', VIEW_W + 210, 685, 21, center=True)
         for index in range(6):
             sx, sy, sw, sh = cart_cell(index)
-            box((sx, sy, sw, sh), (159, 191, 215))
-            box((sx + 2, sy + 2, sw - 4, sh - 4), (253, 249, 237))
+            rounded((sx, sy, sw, sh), BORDER, 10)
+            rounded((sx + 2, sy + 2, sw - 4, sh - 4), (255, 253, 244), 8)
         for (sx, sy, sw, sh), pid in self.slots(state):
             product = PRODUCTS[pid]
             art.draw('icons/' + product.icon, (sx + (sw - 85) / 2, sy - 7, 85, 73), trim=True)
             art.lines(product.name, sx + sw / 2, sy + 83, sw - 8, 21)
-            box((sx + sw - 46, sy + 34, 43, 28), (66, 116, 185))
+            box((sx + sw - 46, sy + 34, 43, 28), TEAL)
             art.text(f'x{state.inventory[pid]}', sx + sw - 25, sy + 48, 20, (255, 255, 255), True)
         if not state.inventory:
             art.text('R: 카트 회수 / 보관소' if state.cart is None else '카트가 비어 있습니다', VIEW_W + 210, 932, 21, center=True)
@@ -107,10 +113,12 @@ class MarketHUD:
 
 def draw_banish_supply(art, remaining):
     """기존 개별 떡 이미지를 조합해 0~5개를 표시한다."""
-    box((392, 22, 350, 78), (255, 249, 231))
-    art.text(f'바람떡 {remaining}개 / Space 퇴치', 408, 42, 21)
+    paper((392, 22, 350, 90))
+    art.text(f'바람떡 {remaining}개', 409, 44, 23, color=TEAL)
+    rounded((573, 32, 151, 26), MINT, 7)
+    art.text('Space 퇴치', 649, 45, 19, color=TEAL, center=True)
     colors = ('white', 'green', 'pink', 'white', 'green')
     for index in range(5):
-        rect = (410 + index * 62, 58, 48, 32)
+        rect = (410 + index * 62, 66, 48, 32)
         if index < remaining:
             art.draw('week3/items/baram_tteok/baram_tteok_' + colors[index], rect, trim=True)

@@ -1,5 +1,6 @@
 """월드와 매대의 시각 표현. 입력과 수량 변경은 장면에서 처리한다."""
 from types import SimpleNamespace
+from ui_theme import paper, rounded, PAPER, MINT, TEAL, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
 from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera, CART_DEPOT, CHECKOUT_RANGE
@@ -22,7 +23,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         for part in range(3):
             art.draw('environment/topview_shelf', (x - cx, y + part * h / 3 - cy, w, h / 3), trim=True, fit=False)
         for label_y in (y - 26, y + h + 28):
-            box((x - cx - 8, label_y - cy - 19, w + 16, 38), (253, 245, 225))
+            paper((x - cx - 8, label_y - cy - 19, w + 16, 38))
             art.text(CATEGORIES[category], x + w / 2 - cx, label_y - cy, 24, center=True)
     x, y, w, h = CHECKOUT
     box((x - cx - CHECKOUT_RANGE, y - cy - CHECKOUT_RANGE,
@@ -60,16 +61,14 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         if label:
             art.text(label, enemy.x - cx, enemy.y - cy - 82, 21, (180, 48, 39), center=True)
     if message:
-        box((40, 145, VIEW_W - 80, 50), (255, 248, 230))
+        paper((40, 145, VIEW_W - 80, 50))
         art.text(message, VIEW_W / 2, 170, 25, center=True, max_width=VIEW_W - 110)
     nearby = actor.nearby()
     if nearby:
-        box(((VIEW_W - 500) / 2, VIEW_H - 66, 500, 42), (253, 245, 225))
+        paper(((VIEW_W - 500) / 2, VIEW_H - 66, 500, 42))
         art.text(f'E  {CATEGORIES[nearby[0]]} 매대 살펴보기', VIEW_W / 2, VIEW_H - 45, 23, center=True)
     clip()
-    box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
-    art.text('WASD / 방향키 이동   Shift 달리기   E 매대 보기   R 카트 회수 / 꺼내기', 24, VIEW_H + 21, 23)
-    art.text('계산대 접근: 제출 후 종료   E: 매대 보기   Space: 도깨비 퇴치   Esc: 로비', 24, VIEW_H + 51, 21)
+    draw_controls(art)
 
 
 def product_slots():
@@ -84,12 +83,25 @@ def draw_shelf(art, state, category, section, message):
     for index, (x, y, w, h) in enumerate(product_slots()):
         product = PRODUCTS[state.layout[category][section][index]]
         art.draw('icons/' + product.icon, (x + 12, y + 24, w - 24, 270), trim=True)
-        box((x, 622, w, 72), (174, 133, 83))
-        box((x + 3, 625, w - 6, 66), (255, 248, 228))
+        paper((x, 622, w, 72))
         art.lines(product.name, x + w / 2, 656, w - 16, 27, bold=True)
     if message:
         art.text(message, VIEW_W / 2, 805, 22, (148, 98, 35), True, VIEW_W - 80)
     clip()
-    box((0, VIEW_H, VIEW_W, 70), (238, 230, 208))
-    art.text('W/S 또는 위/아래 방향키: 한 번에 한 칸 이동', 24, VIEW_H + 20, 26)
-    art.text('상품 클릭: 담기   R: 카트 회수   Space: 도깨비 퇴치   E / Esc: 탑뷰', 24, VIEW_H + 51, 26)
+    draw_controls(art, shelf=True)
+
+
+def draw_controls(art, shelf=False):
+    box((0, VIEW_H, VIEW_W, 70), BACKGROUND)
+    if shelf:
+        items = [('W/S', '옆 칸'), ('클릭', '담기'), ('Space', '퇴치'), ('E / Esc', '탑뷰')]
+        note = 'R 카트 회수 · 방향키로도 이동할 수 있어요'
+    else:
+        items = [('WASD', '이동'), ('Shift', '달리기'), ('E', '매대'), ('R', '카트')]
+        note = 'Space 퇴치 · Esc 로비 · 계산대 접근 시 제출 후 종료'
+    for index, (key, label) in enumerate(items):
+        x = 20 + index * 245
+        rounded((x, VIEW_H + 8, 105, 29), PAPER, 7)
+        art.text(key, x + 52, VIEW_H + 23, 20, TEAL, center=True)
+        art.text(label, x + 116, VIEW_H + 23, 20)
+    art.text(note, VIEW_W / 2, VIEW_H + 55, 18, TEAL, center=True)
