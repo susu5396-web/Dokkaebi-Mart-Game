@@ -73,10 +73,10 @@ class Preparation:
 
     def draw(self, art, stage):
         from market_art import box, SCREEN_W, SCREEN_H
+        from ui_theme import paper, BACKGROUND
         center = SCREEN_W / 2
-        box((0, 0, SCREEN_W, SCREEN_H), (227, 237, 225))
-        box((190, 120, SCREEN_W - 380, 700), (104, 143, 165))
-        box((196, 126, SCREEN_W - 392, 688), (255, 249, 231))
+        box((0, 0, SCREEN_W, SCREEN_H), BACKGROUND)
+        paper((190, 120, SCREEN_W - 380, 700), decorated=True)
         art.text(f'STAGE {stage} / 시작 전 미니게임', center, 174, 25, center=True)
         art.text('도깨비 잡을 준비!', center, 235, 48, center=True)
         art.text('초록 구간에 바늘이 들어오면 Space!', center, 300, 28, center=True)

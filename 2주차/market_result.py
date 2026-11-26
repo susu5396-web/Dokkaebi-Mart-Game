@@ -1,5 +1,6 @@
 """계산대 검사 안내와 한 판 종료 결과."""
 from market_art import box, VIEW_W
+from ui_theme import paper, rounded, TEAL
 from records import format_time
 from grading import format_grade
 
@@ -11,8 +12,7 @@ def draw_result(art, market):
     if state.outcome is None:
         return
     success = state.outcome == 'success'
-    box((95, 200, VIEW_W - 190, 540), (92, 132, 167))
-    box((100, 205, VIEW_W - 200, 530), (255, 248, 230))
+    paper((95, 200, VIEW_W - 190, 540), decorated=True)
     art.text(f'스테이지 {market.stage} 완료!' if success else '게임 오버 / 시간 초과', VIEW_W / 2, 265, 48, center=True)
     if success:
         result = state.result
@@ -31,6 +31,6 @@ def draw_result(art, market):
     else:
         art.text('제한 시간 안에 장보기를 마치지 못했어요.', VIEW_W / 2, 407, 30, center=True)
         art.text('랭킹에는 완료한 기록만 등록됩니다.', VIEW_W / 2, 477, 27, center=True)
-    box(RESULT_BUTTON, (60, 111, 184))
+    rounded(RESULT_BUTTON, TEAL, 14)
     label = '로비로 돌아가기'
     art.text(label + '  [Enter]', VIEW_W / 2, 681, 28, (255, 255, 255), True)
