@@ -8,6 +8,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / 'assets'
 WEEK3_ASSETS = ROOT.parent / '3주차' / 'assets'
+WEEK4_ASSETS = ROOT.parent / '4주차' / 'assets'
 SCREEN_W, SCREEN_H = 1467, 960
 VIEW_W, VIEW_H = 1047, 890
 INK = (40, 61, 83)
@@ -35,7 +36,13 @@ class Art:
 
     def image(self, name):
         if name not in self.images:
-            path = (WEEK3_ASSETS / name[6:] if name.startswith('week3/') else ASSETS / name).with_suffix('.png')
+            if name.startswith('week3/'):
+                path = WEEK3_ASSETS / name[6:]
+            elif name.startswith('week4/'):
+                path = WEEK4_ASSETS / name[6:]
+            else:
+                path = ASSETS / name
+            path = path.with_suffix('.png')
             self.images[name] = p.load_image(str(path))
             p.SDL_SetTextureScaleMode(self.images[name].texture, p.SDL_ScaleModeLinear)
             with Image.open(path) as im:

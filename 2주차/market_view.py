@@ -6,12 +6,13 @@ from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera, CHECKOUT_RANG
 
 
 def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1):
-    cx, cy = camera(actor, VIEW_W, VIEW_H)
-    clip((0, 0, VIEW_W, VIEW_H))
+    # 탑뷰는 전체 화면을 월드로 사용한다. 월드 좌표와 충돌 크기는 그대로다.
+    cx, cy = camera(actor, SCREEN_W, SCREEN_H)
+    clip((0, 0, SCREEN_W, SCREEN_H))
     tile = 400
-    for y in range(int(cy // tile) * tile, int(cy + VIEW_H) + tile, tile):
-        for x in range(int(cx // tile) * tile, int(cx + VIEW_W) + tile, tile):
-            art.draw('environment/topview_floor', (x - cx, y - cy, tile, tile))
+    for y in range(int(cy // tile) * tile, int(cy + SCREEN_H) + tile, tile):
+        for x in range(int(cx // tile) * tile, int(cx + SCREEN_W) + tile, tile):
+            art.draw('week4/topview/floor', (x - cx, y - cy, tile, tile))
     for index, (dx, dy, dw, dh) in enumerate(dokkaebi_dens(stage)):
         art.draw("environment/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
         label_y = dy + dh + 20 if index == 0 else dy - 20
@@ -20,16 +21,17 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     for category, (x, y, w, h) in enumerate(SHELVES):
         # 세 개의 긴 모듈을 연결해 이동 가능한 8구간 매대를 표현한다.
         for part in range(3):
-            art.draw('environment/topview_shelf', (x - cx, y + part * h / 3 - cy, w, h / 3), trim=True, fit=False)
+            art.draw('week4/topview/shelf', (x - cx, y + part * h / 3 - cy, w, h / 3), trim=True, fit=False)
         for label_y in (y - 26, y + h + 28):
-            paper((x - cx - 8, label_y - cy - 19, w + 16, 38))
-            art.text(CATEGORIES[category], x + w / 2 - cx, label_y - cy, 24, center=True)
+            rounded((x - cx - 8, label_y - cy - 19, w + 16, 38), (143, 106, 68), 15)
+            rounded((x - cx - 5, label_y - cy - 16, w + 10, 32), (255, 239, 204), 12)
+            art.text(CATEGORIES[category], x + w / 2 - cx, label_y - cy, 21,
+                     (86, 62, 45), center=True)
     x, y, w, h = CHECKOUT
-    box((x - cx - CHECKOUT_RANGE, y - cy - CHECKOUT_RANGE,
-         w + CHECKOUT_RANGE * 2, h + CHECKOUT_RANGE * 2), (242, 219, 148))
-    art.text('주의: 계산대 접근 시 제출 후 종료', x + w / 2 - cx, y - cy - 85, 23, center=True)
+    rounded((x - cx - CHECKOUT_RANGE, y - cy - CHECKOUT_RANGE,
+             w + CHECKOUT_RANGE * 2, h + CHECKOUT_RANGE * 2), (235, 217, 168), 18)
     art.draw('environment/checkout', (x - cx, y - cy, w, h), trim=True)
-    art.text('계산대 / 등급 평가', x + w / 2 - cx, y + h + 24 - cy, 23, center=True)
+    art.text('계산대', x + w / 2 - cx, y + h + 24 - cy, 20, (86, 62, 45), center=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
         sheet.draw(character, character.x - cx, character.y - cy)
@@ -40,14 +42,13 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         if label:
             art.text(label, enemy.x - cx, enemy.y - cy - 82, 21, (180, 48, 39), center=True)
     if message:
-        paper((40, 145, VIEW_W - 80, 50))
-        art.text(message, VIEW_W / 2, 170, 25, center=True, max_width=VIEW_W - 110)
+        rounded((SCREEN_W / 2 - 255, 182, 510, 48), (255, 242, 211), 16)
+        art.text(message, SCREEN_W / 2, 206, 22, center=True, max_width=480)
     nearby = actor.nearby()
     if nearby:
-        paper(((VIEW_W - 500) / 2, VIEW_H - 66, 500, 42))
-        art.text(f'E  {CATEGORIES[nearby[0]]} 매대 살펴보기', VIEW_W / 2, VIEW_H - 45, 23, center=True)
+        rounded((SCREEN_W / 2 - 160, SCREEN_H - 147, 320, 38), (255, 242, 211), 14)
+        art.text(f'E  {CATEGORIES[nearby[0]]}', SCREEN_W / 2, SCREEN_H - 128, 21, center=True)
     clip()
-    draw_controls(art)
 
 
 def product_slots():
