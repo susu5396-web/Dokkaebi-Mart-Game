@@ -1,95 +1,104 @@
-"""탑뷰 레퍼런스의 고정 위치 UI 판을 투명 PNG로 생성한다.
-
-글자·아이템·지도 점은 게임에서 그리므로 이 파일에는 장식과 판만 포함한다.
-"""
+"""탑뷰 UI 패널을 화면 표시 크기의 세 배 해상도로 만든다."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent / 'assets' / 'topview' / 'ui'
 OUT.mkdir(parents=True, exist_ok=True)
-
-CREAM = '#fff0cf'
-LIGHT = '#fff8e8'
-WOOD = '#b97840'
-SHADOW = '#664c36'
-GREEN = '#354d39'
-SAGE = '#71906d'
+S = 3
+PAPER, LIGHT, WOOD, DARK, GREEN = '#fff1d3', '#fff9e9', '#ad7043', '#684832', '#344d3b'
 
 
-def canvas(size):
-    return Image.new('RGBA', size, (0, 0, 0, 0))
+class Painter:
+    def __init__(self, size):
+        self.image = Image.new('RGBA', (size[0] * S, size[1] * S))
+        self.draw = ImageDraw.Draw(self.image)
+
+    def rect(self, box, fill, outline=None, width=1, radius=0):
+        box = tuple(round(v * S) for v in box)
+        fn = self.draw.rounded_rectangle if radius else self.draw.rectangle
+        opts = dict(fill=fill, outline=outline, width=width * S)
+        if radius:
+            opts['radius'] = radius * S
+        fn(box, **opts)
+
+    def ellipse(self, box, fill, outline=None, width=1):
+        self.draw.ellipse(tuple(round(v * S) for v in box), fill=fill,
+                          outline=outline, width=width * S)
+
+    def line(self, points, fill, width=1):
+        self.draw.line([(round(x * S), round(y * S)) for x, y in points],
+                       fill=fill, width=width * S, joint='curve')
+
+    def polygon(self, points, fill):
+        self.draw.polygon([(round(x * S), round(y * S)) for x, y in points], fill=fill)
+
+    def save(self, name):
+        self.image.save(OUT / f'{name}.png', optimize=True)
 
 
-def finish(image, name):
-    # 둥근 토이 판 위에 작은 계단형 픽셀 질감을 섞는다.
-    small = image.resize((image.width // 3, image.height // 3), Image.Resampling.BOX)
-    dots = small.resize(image.size, Image.Resampling.NEAREST)
-    mixed = Image.blend(image, dots, .42)
-    mixed.putalpha(image.getchannel('A'))
-    mixed.save(OUT / f'{name}.png')
-
-
-def raised(draw, size, outer, inner, radius=20, inset=6):
-    w, h = size
-    draw.rounded_rectangle((2, 7, w - 3, h - 2), radius=radius, fill=SHADOW)
-    draw.rounded_rectangle((2, 2, w - 3, h - 7), radius=radius, fill=outer)
-    draw.rounded_rectangle((2 + inset, 2 + inset, w - 3 - inset, h - 7 - inset),
-                           radius=max(3, radius - inset), fill=inner)
+def raised(p, w, h, outer, inner, radius=18):
+    p.rect((2, 7, w-2, h-2), DARK, radius=radius)
+    p.rect((2, 2, w-2, h-8), outer, radius=radius)
+    p.rect((7, 7, w-7, h-13), inner, radius=radius-4)
+    p.rect((10, 10, w-10, h-16), None, outline='#e7c99a', width=2, radius=radius-7)
+    for x in (13, w-19):
+        p.rect((x, h-13, x+6, h-10), '#735737')
 
 
 def timer():
-    image = canvas((229, 81))
-    d = ImageDraw.Draw(image)
-    raised(d, image.size, WOOD, CREAM, 26)
-    d.ellipse((10, 5, 31, 25), fill='#d96756', outline=SHADOW, width=2)
-    d.ellipse((51, 5, 72, 25), fill='#d96756', outline=SHADOW, width=2)
-    d.rounded_rectangle((12, 13, 69, 67), radius=17, fill='#e89863', outline=SHADOW, width=3)
-    d.ellipse((19, 19, 62, 62), fill=LIGHT, outline=WOOD, width=4)
-    d.line((40, 39, 40, 25), fill=SHADOW, width=3)
-    d.line((40, 39, 49, 44), fill=SHADOW, width=3)
-    d.rounded_rectangle((30, 8, 52, 16), radius=3, fill=WOOD)
-    finish(image, 'timer_panel')
+    p = Painter((229, 81))
+    raised(p, 229, 81, WOOD, PAPER, 21)
+    for x in (18, 53):
+        p.ellipse((x, 3, x+19, 17), '#e88772', DARK, 2)
+    p.ellipse((12, 13, 79, 73), '#e79a66', DARK, 3)
+    p.ellipse((20, 19, 71, 66), LIGHT, WOOD, 3)
+    p.line(((45, 42), (45, 27)), DARK, 3)
+    p.line(((45, 42), (56, 47)), DARK, 3)
+    p.ellipse((41, 38, 49, 46), DARK)
+    p.save('timer_panel')
 
 
 def rice():
-    image = canvas((303, 60))
-    d = ImageDraw.Draw(image)
-    raised(d, image.size, '#b7905f', GREEN, 20, 5)
-    finish(image, 'rice_panel')
+    p = Painter((303, 60))
+    raised(p, 303, 60, '#ae875d', GREEN, 18)
+    p.rect((249, 13, 287, 43), '#44614b', outline='#b9c89d', radius=6)
+    p.save('rice_panel')
 
 
 def minimap():
-    image = canvas((396, 260))
-    d = ImageDraw.Draw(image)
-    raised(d, image.size, '#9b794c', GREEN, 22, 7)
-    d.rounded_rectangle((17, 18, 379, 236), radius=12, outline='#b5c5a0', width=2)
-    finish(image, 'map_panel')
+    p = Painter((396, 260))
+    raised(p, 396, 260, '#a87a4a', GREEN, 19)
+    p.rect((17, 17, 379, 231), '#3b5741', outline='#b5c69e', width=2, radius=11)
+    for x in (18, 366):
+        for y in (18, 220):
+            p.rect((x, y, x+10, y+10), '#caaa73', radius=2)
+    p.save('map_panel')
 
 
 def shopping():
-    image = canvas((356, 417))
-    d = ImageDraw.Draw(image)
-    # 레퍼런스의 찢긴 종이 끝과 작은 분홍 클립을 별도 판으로 만든다.
-    d.rounded_rectangle((5, 25, 350, 399), radius=22, fill=SHADOW)
-    d.rounded_rectangle((3, 19, 352, 387), radius=20, fill=WOOD)
-    d.rounded_rectangle((7, 23, 348, 383), radius=17, fill=LIGHT)
-    for x in range(8, 349, 20):
-        d.polygon(((x, 381), (x + 10, 392), (x + 20, 381)), fill=LIGHT)
-    d.rounded_rectangle((133, 6, 223, 41), radius=9, fill='#d88d8e', outline=SHADOW, width=3)
-    d.rounded_rectangle((153, 0, 203, 23), radius=8, fill='#edb1ad', outline=SHADOW, width=2)
-    d.ellipse((174, 10, 182, 18), fill=SHADOW)
-    finish(image, 'shopping_panel')
+    p = Painter((356, 417))
+    p.rect((5, 24, 351, 400), DARK, radius=19)
+    p.rect((3, 18, 353, 391), WOOD, radius=18)
+    p.rect((8, 23, 348, 386), LIGHT, radius=15)
+    p.rect((13, 28, 343, 379), None, outline='#e5c499', width=2, radius=12)
+    for x in range(12, 342, 14):
+        p.polygon(((x, 382), (x+7, 392), (x+14, 382)), LIGHT)
+    p.rect((133, 8, 224, 40), '#d88990', outline=DARK, width=2, radius=8)
+    p.rect((154, 1, 203, 23), '#e9abb0', outline=DARK, width=2, radius=6)
+    p.ellipse((174, 10, 182, 18), DARK)
+    for x, y, flip in ((23, 367, 1), (331, 366, -1)):
+        p.ellipse((x-10, y-5, x+10, y+5), '#8baa70', DARK)
+        p.line(((x-12*flip, y+7), (x+12*flip, y-6)), '#53734f', 2)
+    p.save('shopping_panel')
 
 
 def cart():
-    image = canvas((583, 86))
-    d = ImageDraw.Draw(image)
-    raised(d, image.size, '#b79b68', GREEN, 22, 5)
-    d.line((21, 31, 31, 31, 38, 57, 61, 57, 68, 39, 33, 39),
-           fill=CREAM, width=4, joint='curve')
-    d.ellipse((38, 61, 46, 69), fill=CREAM)
-    d.ellipse((56, 61, 64, 69), fill=CREAM)
-    finish(image, 'cart_panel')
+    p = Painter((583, 86))
+    raised(p, 583, 86, '#ae895f', GREEN, 20)
+    p.line(((19, 27), (29, 27), (37, 55), (59, 55), (68, 35), (32, 35)), PAPER, 4)
+    for x in (39, 59):
+        p.ellipse((x-3, 59, x+4, 66), PAPER)
+    p.save('cart_panel')
 
 
 if __name__ == '__main__':

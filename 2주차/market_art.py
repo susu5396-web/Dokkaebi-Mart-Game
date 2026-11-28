@@ -44,7 +44,8 @@ class Art:
                 path = ASSETS / name
             path = path.with_suffix('.png')
             self.images[name] = p.load_image(str(path))
-            scale_mode = p.SDL_ScaleModeNearest if name.startswith('week4/topview/') else p.SDL_ScaleModeLinear
+            scale_mode = (p.SDL_ScaleModeNearest if name.startswith('week4/topview/')
+                          and '/ui/' not in name else p.SDL_ScaleModeLinear)
             p.SDL_SetTextureScaleMode(self.images[name].texture, scale_mode)
             with Image.open(path) as im:
                 if name.startswith(('icons/', 'ui/', 'week3/ui/')):

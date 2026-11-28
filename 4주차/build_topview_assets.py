@@ -1,6 +1,6 @@
 """4주차 탑뷰 시안의 고정 크기 에셋을 만든다.
 
-원본 매대 그림은 ``assets/topview/shelf_source.png``에 보관한다. 결과물은
+원본 매대 그림은 ``assets/topview/{category}_source.png``에 보관한다. 결과물은
 월드의 기존 200 x 560 매대 모듈과 400 x 400 바닥 타일에 맞춘다.
 """
 from pathlib import Path
@@ -11,7 +11,7 @@ OUT = ROOT / 'assets' / 'topview'
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def shelf(name='shelf'):
+def shelf(name):
     source = Image.open(OUT / f'{name}_source.png').convert('RGBA')
     alpha = source.getchannel('A')
     bounds = alpha.point(lambda a: 255 if a > 80 else 0).getbbox()
@@ -27,7 +27,7 @@ def shelf(name='shelf'):
 
 
 def floor():
-    source = Image.open(ROOT.parent / '2주차' / 'assets' / 'environment' / 'topview_floor.png').convert('RGB')
+    source = Image.open(OUT / 'floor_source.png').convert('RGB')
     source = source.resize((400, 400), Image.Resampling.LANCZOS)
     pixels = source.load()
     result = Image.new('RGB', (400, 400))
@@ -87,7 +87,7 @@ def topview_sheets():
 
 
 if __name__ == '__main__':
-    for name in ('shelf', 'dairy', 'bread', 'drinks', 'ramen', 'snacks'):
+    for name in ('dairy', 'bread', 'drinks', 'ramen', 'snacks'):
         shelf(name)
     floor()
     topview_sheets()
