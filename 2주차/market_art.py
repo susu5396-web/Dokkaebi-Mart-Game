@@ -43,6 +43,13 @@ class Art:
         dst = p.SDL_Rect(*map(int, rect))
         p.SDL_RenderCopy(renderer(), atlas.texture, ctypes.byref(src), ctypes.byref(dst))
 
+    def draw_region(self, name, source, rect):
+        """Render an atlas region without creating or modifying image files."""
+        image = self.image(name)
+        src = p.SDL_Rect(*map(int, source))
+        dst = p.SDL_Rect(*map(int, rect))
+        p.SDL_RenderCopy(renderer(), image.texture, ctypes.byref(src), ctypes.byref(dst))
+
     def image(self, name):
         if name not in self.images:
             if name.startswith('week3/'):
