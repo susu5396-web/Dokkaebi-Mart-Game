@@ -7,7 +7,7 @@ from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
 MAP_RECT = (VIEW_W + 12, 12, 396, 260)
 LIST_RECT = (VIEW_W + 12, 280, 396, 322)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
-TOP_CART_RECT = (468, 871, 530, 78)
+TOP_CART_RECT = (442, 865, 583, 86)
 
 
 def cart_cell(index):
@@ -47,7 +47,7 @@ class MarketHUD:
     def top_slots(self, state):
         ids = list(state.inventory)
         self.offset = max(0, min(self.offset, max(0, len(ids) - 6)))
-        return [((TOP_CART_RECT[0] + 68 + index * 75, TOP_CART_RECT[1] + 9, 67, 59), pid)
+        return [((TOP_CART_RECT[0] + 74 + index * 82, TOP_CART_RECT[1] + 10, 74, 66), pid)
                 for index, pid in enumerate(ids[self.offset:self.offset + 6])]
 
     def top_click(self, x, y, state):
@@ -64,28 +64,20 @@ class MarketHUD:
 
     def draw_top(self, art, state, actor, dokkaebi, tteok):
         """탑뷰 전용 HUD. 참조 시안의 위치를 게임 논리 해상도에 맞춘다."""
-        cream, wood, ink, green = (255, 244, 218), (174, 125, 76), (75, 58, 42), (60, 91, 67)
-
-        def panel(rect, fill=cream):
-            x, y, w, h = rect
-            rounded((x, y + 4, w, h), (101, 81, 58), 18)
-            rounded(rect, wood, 18)
-            rounded((x + 3, y + 3, w - 6, h - 6), fill, 15)
-
-        panel((16, 17, 199, 70))
-        art.text('◷', 55, 52, 34, ink, center=True)
+        cream, ink, green = (255, 240, 207), (75, 58, 42), (53, 77, 57)
+        art.draw('week4/topview/ui/timer_panel', (16, 17, 229, 81), fit=False)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', 132, 52, 32, timer_color(state.remaining), center=True)
+        art.text(f'{minutes:02d}:{seconds:02d}', 157, 56, 34, timer_color(state.remaining), center=True)
 
-        panel((226, 22, 303, 57), green)
+        art.draw('week4/topview/ui/rice_panel', (258, 27, 303, 60), fit=False)
         for index, color in enumerate(('white', 'green', 'pink', 'white')):
             art.draw('week3/items/baram_tteok/baram_tteok_' + color,
-                     (242 + index * 52, 29, 45, 42), trim=True)
-        art.text(f'×{tteok}', 489, 51, 28, cream, center=True)
+                     (270 + index * 53, 34, 47, 44), trim=True)
+        art.text(f'×{tteok}', 528, 56, 29, cream, center=True)
 
-        mx, my, mw, mh = 1191, 17, 257, 159
-        panel((mx, my, mw, mh), green)
-        ax, ay, aw, ah = mx + 25, my + 33, mw - 50, mh - 54
+        mx, my, mw, mh = MAP_RECT
+        art.draw('week4/topview/ui/map_panel', MAP_RECT, fit=False)
+        ax, ay, aw, ah = mx + 33, my + 38, mw - 66, mh - 70
         for sx, sy, sw, sh in SHELVES:
             rx, ry = ax + sx / WORLD_W * aw, ay + sy / WORLD_H * ah
             rw, rh = max(9, sw / WORLD_W * aw), sh / WORLD_H * ah
@@ -98,37 +90,35 @@ class MarketHUD:
                 gx, gy = ax + enemy.x / WORLD_W * aw, ay + enemy.y / WORLD_H * ah
                 rounded((gx - 4, gy - 4, 8, 8), (198, 108, 166), 2)
 
-        lx, ly, lw, lh = 1091, 224, 356, 417
-        panel((lx, ly, lw, lh))
-        rounded((lx + 20, ly + 14, lw - 40, 43), green, 14)
+        lx, ly, lw, lh = 1091, 286, 356, 417
+        art.draw('week4/topview/ui/shopping_panel', (lx, ly, lw, lh), fit=False)
         done = sum(state.inventory.get(pid, 0) >= count for pid, count in state.required.items())
-        art.text('장보기', lx + 42, ly + 36, 23, cream)
-        art.text(f'{done}/{len(state.required)}', lx + lw - 49, ly + 36, 23, cream, center=True)
+        art.text('장보기 목록', lx + 80, ly + 57, 25, ink, center=True)
+        art.text(f'{done}/{len(state.required)}', lx + lw - 55, ly + 57, 24, ink, center=True)
         for index, (pid, count) in enumerate(state.required.items()):
             product = PRODUCTS[pid]
-            cy = ly + 91 + index * 63
+            cy = ly + 112 + index * 54
             complete = state.inventory.get(pid, 0) >= count
-            rounded((lx + 21, cy - 14, 25, 26), green if complete else (220, 194, 153), 6)
+            rounded((lx + 19, cy - 13, 24, 25), green if complete else (187, 154, 112), 5)
             if complete:
-                art.text('✓', lx + 34, cy, 21, cream, center=True)
+                art.text('✓', lx + 31, cy, 19, cream, center=True)
             else:
-                rounded((lx + 24, cy - 11, 19, 20), cream, 4)
-            art.draw('icons/' + product.icon, (lx + 53, cy - 25, 49, 48), trim=True)
-            art.lines(product.name, lx + 196, cy, 180, 20, color=ink)
-            art.text(f'{count}개', lx + lw - 31, cy, 19, ink, center=True)
+                rounded((lx + 22, cy - 10, 18, 19), cream, 3)
+            art.draw('icons/' + product.icon, (lx + 50, cy - 23, 45, 44), trim=True)
+            art.lines(product.name, lx + 197, cy, 178, 19, color=ink)
+            art.text(f'{count}개', lx + lw - 34, cy, 19, ink, center=True)
             if index < len(state.required) - 1:
-                box((lx + 25, cy + 29, lw - 50, 1), (223, 198, 158))
+                box((lx + 24, cy + 26, lw - 48, 1), (223, 198, 158))
 
-        panel(TOP_CART_RECT, green)
-        art.text('▣', TOP_CART_RECT[0] + 35, TOP_CART_RECT[1] + 39, 29, cream, center=True)
+        art.draw('week4/topview/ui/cart_panel', TOP_CART_RECT, fit=False)
         for index in range(6):
-            sx, sy = TOP_CART_RECT[0] + 68 + index * 75, TOP_CART_RECT[1] + 9
-            rounded((sx, sy, 67, 59), (222, 196, 153), 9)
-            rounded((sx + 2, sy + 2, 63, 55), cream, 7)
+            sx, sy = TOP_CART_RECT[0] + 74 + index * 82, TOP_CART_RECT[1] + 10
+            rounded((sx, sy, 74, 66), (222, 196, 153), 7)
+            rounded((sx + 3, sy + 3, 68, 60), cream, 5)
         for (sx, sy, sw, sh), pid in self.top_slots(state):
             product = PRODUCTS[pid]
-            art.draw('icons/' + product.icon, (sx + 10, sy + 2, 47, 43), trim=True)
-            art.text(f'×{state.inventory[pid]}', sx + 49, sy + 48, 16, ink, center=True)
+            art.draw('icons/' + product.icon, (sx + 12, sy + 2, 50, 47), trim=True)
+            art.text(f'×{state.inventory[pid]}', sx + 53, sy + 53, 17, ink, center=True)
 
         rounded((16, SCREEN_H - 43, 380, 31), green, 10)
         art.text('WASD 이동   Shift 달리기   E 매대   Space 떡', 206,
