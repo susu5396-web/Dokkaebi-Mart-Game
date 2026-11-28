@@ -187,7 +187,9 @@ class Market:
                     self.shelf = category, target, side
         elif event.type == p.SDL_MOUSEBUTTONDOWN and event.button.button == p.SDL_BUTTON_LEFT:
             x, y = event.button.x, event.button.y
-            if x >= VIEW_W:
+            if not self.shelf:
+                self.hud.top_click(x, y, self.state)
+            elif x >= VIEW_W:
                 self.hud.click(x, y, self.state)
             elif self.shelf:
                 category, section, _ = self.shelf
@@ -199,8 +201,6 @@ class Market:
                                         else '상품을 담을 수 없습니다.')
                         self.message_time = 2
                         break
-            else:
-                self.hud.click(x, y, self.state)
         elif event.type == p.SDL_MOUSEWHEEL:
             import ctypes
             x, y = ctypes.c_int(), ctypes.c_int()
@@ -208,7 +208,10 @@ class Market:
             from market_art import renderer
             lx, ly = ctypes.c_float(), ctypes.c_float()
             p.SDL_RenderWindowToLogical(renderer(), x.value, y.value, ctypes.byref(lx), ctypes.byref(ly))
-            self.hud.scroll(event.wheel.y, lx.value, ly.value, self.state)
+            if self.shelf:
+                self.hud.scroll(event.wheel.y, lx.value, ly.value, self.state)
+            else:
+                self.hud.top_scroll(event.wheel.y, lx.value, ly.value, self.state)
         return None
 
     def update(self, dt):
@@ -258,8 +261,11 @@ class Market:
         else:
             draw_world(self.art, self.actor, self.sprite, self.dokkaebi, self.dokkaebi_sprite,
                        self.message, stage=self.stage)
-        self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
-        draw_banish_supply(self.art, self.tteok.remaining)
+        if self.shelf:
+            self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
+            draw_banish_supply(self.art, self.tteok.remaining)
+        else:
+            self.hud.draw_top(self.art, self.state, self.actor, self.dokkaebi, self.tteok.remaining)
         if self.state.outcome is None and self.theft_grace > 0:
             self.art.text(f'도난 보호 {self.theft_grace:.1f}초', 392, 112, 22, (30, 130, 95))
         if self.state.outcome is None and self.warning.visible:

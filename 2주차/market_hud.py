@@ -1,12 +1,13 @@
 """요구 목록은 표시 전용이며 카트 슬롯만 버리기를 처리한다."""
 from ui_theme import paper, rounded, MINT, TEAL, BORDER, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
-from market_art import box, VIEW_W, SCREEN_H
+from market_art import box, VIEW_W, SCREEN_W, SCREEN_H
 from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
 
 MAP_RECT = (VIEW_W + 12, 12, 396, 260)
 LIST_RECT = (VIEW_W + 12, 280, 396, 322)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
+TOP_CART_RECT = (468, 871, 530, 78)
 
 
 def cart_cell(index):
@@ -42,6 +43,96 @@ class MarketHUD:
         if contains(CART_RECT, x, y):
             self.offset = max(0, self.offset - amount * 3)
             self.slots(state)
+
+    def top_slots(self, state):
+        ids = list(state.inventory)
+        self.offset = max(0, min(self.offset, max(0, len(ids) - 6)))
+        return [((TOP_CART_RECT[0] + 68 + index * 75, TOP_CART_RECT[1] + 9, 67, 59), pid)
+                for index, pid in enumerate(ids[self.offset:self.offset + 6])]
+
+    def top_click(self, x, y, state):
+        for rect, pid in self.top_slots(state):
+            if contains(rect, x, y):
+                state.discard(pid)
+                return True
+        return False
+
+    def top_scroll(self, amount, x, y, state):
+        if contains(TOP_CART_RECT, x, y):
+            self.offset = max(0, self.offset - amount * 3)
+            self.top_slots(state)
+
+    def draw_top(self, art, state, actor, dokkaebi, tteok):
+        """탑뷰 전용 HUD. 참조 시안의 위치를 게임 논리 해상도에 맞춘다."""
+        cream, wood, ink, green = (255, 244, 218), (174, 125, 76), (75, 58, 42), (60, 91, 67)
+
+        def panel(rect, fill=cream):
+            x, y, w, h = rect
+            rounded((x, y + 4, w, h), (101, 81, 58), 18)
+            rounded(rect, wood, 18)
+            rounded((x + 3, y + 3, w - 6, h - 6), fill, 15)
+
+        panel((16, 17, 199, 70))
+        art.text('◷', 55, 52, 34, ink, center=True)
+        minutes, seconds = divmod(max(0, int(state.remaining)), 60)
+        art.text(f'{minutes:02d}:{seconds:02d}', 132, 52, 32, timer_color(state.remaining), center=True)
+
+        panel((226, 22, 303, 57), green)
+        for index, color in enumerate(('white', 'green', 'pink', 'white')):
+            art.draw('week3/items/baram_tteok/baram_tteok_' + color,
+                     (242 + index * 52, 29, 45, 42), trim=True)
+        art.text(f'×{tteok}', 489, 51, 28, cream, center=True)
+
+        mx, my, mw, mh = 1191, 17, 257, 159
+        panel((mx, my, mw, mh), green)
+        ax, ay, aw, ah = mx + 25, my + 33, mw - 50, mh - 54
+        for sx, sy, sw, sh in SHELVES:
+            rx, ry = ax + sx / WORLD_W * aw, ay + sy / WORLD_H * ah
+            rw, rh = max(9, sw / WORLD_W * aw), sh / WORLD_H * ah
+            rounded((rx, ry, rw, rh), cream, 3)
+            rounded((rx + 2, ry + 3, max(3, rw - 4), rh - 6), (142, 171, 131), 2)
+        px, py = ax + actor.x / WORLD_W * aw, ay + actor.y / WORLD_H * ah
+        rounded((px - 5, py - 5, 10, 10), (50, 126, 224), 3)
+        for enemy in dokkaebi:
+            if enemy.phase == 'active':
+                gx, gy = ax + enemy.x / WORLD_W * aw, ay + enemy.y / WORLD_H * ah
+                rounded((gx - 4, gy - 4, 8, 8), (198, 108, 166), 2)
+
+        lx, ly, lw, lh = 1091, 224, 356, 417
+        panel((lx, ly, lw, lh))
+        rounded((lx + 20, ly + 14, lw - 40, 43), green, 14)
+        done = sum(state.inventory.get(pid, 0) >= count for pid, count in state.required.items())
+        art.text('장보기', lx + 42, ly + 36, 23, cream)
+        art.text(f'{done}/{len(state.required)}', lx + lw - 49, ly + 36, 23, cream, center=True)
+        for index, (pid, count) in enumerate(state.required.items()):
+            product = PRODUCTS[pid]
+            cy = ly + 91 + index * 63
+            complete = state.inventory.get(pid, 0) >= count
+            rounded((lx + 21, cy - 14, 25, 26), green if complete else (220, 194, 153), 6)
+            if complete:
+                art.text('✓', lx + 34, cy, 21, cream, center=True)
+            else:
+                rounded((lx + 24, cy - 11, 19, 20), cream, 4)
+            art.draw('icons/' + product.icon, (lx + 53, cy - 25, 49, 48), trim=True)
+            art.lines(product.name, lx + 196, cy, 180, 20, color=ink)
+            art.text(f'{count}개', lx + lw - 31, cy, 19, ink, center=True)
+            if index < len(state.required) - 1:
+                box((lx + 25, cy + 29, lw - 50, 1), (223, 198, 158))
+
+        panel(TOP_CART_RECT, green)
+        art.text('▣', TOP_CART_RECT[0] + 35, TOP_CART_RECT[1] + 39, 29, cream, center=True)
+        for index in range(6):
+            sx, sy = TOP_CART_RECT[0] + 68 + index * 75, TOP_CART_RECT[1] + 9
+            rounded((sx, sy, 67, 59), (222, 196, 153), 9)
+            rounded((sx + 2, sy + 2, 63, 55), cream, 7)
+        for (sx, sy, sw, sh), pid in self.top_slots(state):
+            product = PRODUCTS[pid]
+            art.draw('icons/' + product.icon, (sx + 10, sy + 2, 47, 43), trim=True)
+            art.text(f'×{state.inventory[pid]}', sx + 49, sy + 48, 16, ink, center=True)
+
+        rounded((16, SCREEN_H - 43, 380, 31), green, 10)
+        art.text('WASD 이동   Shift 달리기   E 매대   Space 떡', 206,
+                 SCREEN_H - 27, 17, cream, center=True)
 
     def draw(self, art, state, actor, dokkaebi=()):
         box((VIEW_W, 0, 420, SCREEN_H), BACKGROUND)
