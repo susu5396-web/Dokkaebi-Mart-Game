@@ -2,16 +2,29 @@
 from ui_theme import paper, rounded, PAPER, MINT, TEAL, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
 from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
-from market_world import SHELVES, CHECKOUT, dokkaebi_dens, camera, CHECKOUT_RANGE
+from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, dokkaebi_dens, CHECKOUT_RANGE
+
+TOP_WORLD_H = 845
+
+
+def top_camera(actor):
+    """탑뷰 UI 밖에 플레이어가 남도록 월드를 여유 있게 따라간다."""
+    edge = 150
+    return (max(-edge, min(WORLD_W - VIEW_W + edge, actor.x - VIEW_W / 2)),
+            max(-edge, min(WORLD_H - TOP_WORLD_H + edge, actor.y - TOP_WORLD_H / 2)))
 
 
 def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1):
-    # 탑뷰는 전체 화면을 월드로 사용한다. 월드 좌표와 충돌 크기는 그대로다.
-    cx, cy = camera(actor, SCREEN_W, SCREEN_H)
-    clip((0, 0, SCREEN_W, SCREEN_H))
+    # UI가 놓인 오른쪽과 아래쪽에는 월드 캐릭터를 그리지 않는다.
+    # 바깥쪽에도 같은 바닥을 깔아 패널 뒤 배경이 끊기지 않게 한다.
+    for y in range(0, SCREEN_H + 400, 400):
+        for x in range(0, SCREEN_W + 400, 400):
+            art.draw('week4/topview/floor', (x, y, 400, 400))
+    cx, cy = top_camera(actor)
+    clip((0, 0, VIEW_W, TOP_WORLD_H))
     tile = 400
-    for y in range(int(cy // tile) * tile, int(cy + SCREEN_H) + tile, tile):
-        for x in range(int(cx // tile) * tile, int(cx + SCREEN_W) + tile, tile):
+    for y in range(int(cy // tile) * tile, int(cy + TOP_WORLD_H) + tile, tile):
+        for x in range(int(cx // tile) * tile, int(cx + VIEW_W) + tile, tile):
             art.draw('week4/topview/floor', (x - cx, y - cy, tile, tile))
     for index, (dx, dy, dw, dh) in enumerate(dokkaebi_dens(stage)):
         art.draw("environment/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
@@ -48,8 +61,8 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         art.text(message, SCREEN_W / 2, 206, 22, center=True, max_width=480)
     nearby = actor.nearby()
     if nearby:
-        rounded((SCREEN_W / 2 - 160, SCREEN_H - 147, 320, 38), (255, 242, 211), 14)
-        art.text(f'E  {CATEGORIES[nearby[0]]}', SCREEN_W / 2, SCREEN_H - 128, 21, center=True)
+        rounded((VIEW_W / 2 - 160, TOP_WORLD_H - 65, 320, 38), (255, 242, 211), 14)
+        art.text(f'E  {CATEGORIES[nearby[0]]}', VIEW_W / 2, TOP_WORLD_H - 46, 21, center=True)
     clip()
 
 
