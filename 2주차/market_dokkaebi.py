@@ -333,11 +333,15 @@ class DokkaebiSprite:
         import pico2d as p
         from market_art import ROOT
         self.image = p.load_image(str(ROOT.parent / '1주차/dokkaebi_sheet1.png'))
+        self.top_image = p.load_image(str(ROOT.parent / '4주차/assets/topview/characters/dokkaebi_sheet.png'))
         p.SDL_SetTextureScaleMode(self.image.texture, p.SDL_ScaleModeLinear)
+        p.SDL_SetTextureScaleMode(self.top_image.texture, p.SDL_ScaleModeNearest)
         self.vanish_image = p.load_image(str(ROOT.parent / '1주차/dokkaebi_sheet.png'))
+        self.top_vanish_image = p.load_image(str(ROOT.parent / '4주차/assets/topview/characters/dokkaebi_vanish_sheet.png'))
         p.SDL_SetTextureScaleMode(self.vanish_image.texture, p.SDL_ScaleModeLinear)
+        p.SDL_SetTextureScaleMode(self.top_vanish_image.texture, p.SDL_ScaleModeNearest)
 
-    def draw(self, actor, x, y):
+    def draw(self, actor, x, y, topview=False):
         import ctypes
         import pico2d as p
         from market_art import renderer
@@ -346,11 +350,11 @@ class DokkaebiSprite:
         direction = {'down': 0, 'right': 1, 'left': 1, 'up': 2}[actor.direction]
         row = direction + (9 if actor.stolen_pid is not None else 3 if actor.moving else 0)
         column = int(actor.animation) % (6 if actor.moving or actor.stolen_pid is not None else 4)
-        texture = self.image.texture
+        texture = (self.top_image if topview else self.image).texture
         if actor.phase == 'vanishing':
             row = 12
             column = min(5, int((RESPAWN_DELAY - actor.respawn_in) / VANISH_DURATION * 6))
-            texture = self.vanish_image.texture
+            texture = (self.top_vanish_image if topview else self.vanish_image).texture
         src = p.SDL_Rect(column * 128, row * 128, 128, 128)
         dst = p.SDL_Rect(round(x - 72), round(y - 72), 144, 144)
         flip = p.SDL_FLIP_HORIZONTAL if actor.direction == 'left' else p.SDL_FLIP_NONE

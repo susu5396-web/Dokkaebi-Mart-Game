@@ -71,7 +71,7 @@ class MarketHUD:
 
         art.draw('week4/topview/ui/rice_panel', (258, 27, 303, 60), fit=False)
         for index, color in enumerate(('white', 'green', 'pink', 'white')):
-            art.draw('week3/items/baram_tteok/baram_tteok_' + color,
+            art.draw('week4/topview/items/baram_tteok_' + color,
                      (270 + index * 53, 34, 47, 44), trim=True)
         art.text(f'×{tteok}', 528, 56, 29, cream, center=True)
 
@@ -104,7 +104,7 @@ class MarketHUD:
                 art.text('✓', lx + 31, cy, 19, cream, center=True)
             else:
                 rounded((lx + 22, cy - 10, 18, 19), cream, 3)
-            art.draw('icons/' + product.icon, (lx + 50, cy - 23, 45, 44), trim=True)
+            art.draw('week4/topview/icons/' + product.icon, (lx + 50, cy - 23, 45, 44), trim=True)
             art.lines(product.name, lx + 197, cy, 178, 19, color=ink)
             art.text(f'{count}개', lx + lw - 34, cy, 19, ink, center=True)
             if index < len(state.required) - 1:
@@ -117,7 +117,7 @@ class MarketHUD:
             rounded((sx + 3, sy + 3, 68, 60), cream, 5)
         for (sx, sy, sw, sh), pid in self.top_slots(state):
             product = PRODUCTS[pid]
-            art.draw('icons/' + product.icon, (sx + 12, sy + 2, 50, 47), trim=True)
+            art.draw('week4/topview/icons/' + product.icon, (sx + 12, sy + 2, 50, 47), trim=True)
             art.text(f'×{state.inventory[pid]}', sx + 53, sy + 53, 17, ink, center=True)
 
         rounded((16, SCREEN_H - 43, 380, 31), green, 10)

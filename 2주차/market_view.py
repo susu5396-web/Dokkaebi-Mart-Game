@@ -27,7 +27,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         for x in range(int(cx // tile) * tile, int(cx + VIEW_W) + tile, tile):
             art.draw('week4/topview/floor', (x - cx, y - cy, tile, tile))
     for index, (dx, dy, dw, dh) in enumerate(dokkaebi_dens(stage)):
-        art.draw("environment/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
+        art.draw("week4/topview/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
         label_y = dy + dh + 20 if index == 0 else dy - 20
         label = f"도깨비 굴 {index + 1}" if stage == 2 else "도깨비 굴"
         art.text(label, dx + dw / 2 - cx, label_y - cy, 23, center=True)
@@ -49,7 +49,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     art.text('계산대', x + w / 2 - cx, y + h + 24 - cy, 20, (86, 62, 45), center=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
-        sheet.draw(character, character.x - cx, character.y - cy)
+        sheet.draw(character, character.x - cx, character.y - cy, topview=True)
     for enemy in dokkaebi:
         if enemy.phase != 'active':
             continue

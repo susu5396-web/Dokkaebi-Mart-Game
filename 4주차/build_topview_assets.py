@@ -4,7 +4,7 @@
 월드의 기존 200 x 560 매대 모듈과 400 x 400 바닥 타일에 맞춘다.
 """
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'assets' / 'topview'
@@ -45,10 +45,49 @@ def floor():
     for edge in range(0, 400, 100):
         draw.line((edge, 0, edge, 399), fill=(96, 118, 85, 28), width=2)
         draw.line((0, edge, 399, edge), fill=(96, 118, 85, 28), width=2)
-    result.save(OUT / 'floor.png')
+    d = ImageDraw.Draw(result, 'RGBA')
+    for cy in range(45, 400, 100):
+        for cx in range(50, 400, 100):
+            d.rectangle((cx, cy, cx + 3, cy + 3), fill=(106, 135, 98, 38))
+            d.rectangle((cx + 7, cy + 5, cx + 9, cy + 7), fill=(106, 135, 98, 30))
+    pixel_mix(result, 5, .32).save(OUT / 'floor.png')
+
+
+def pixel_mix(image, cell=4, strength=.42):
+    """원본 형태·프레임 좌표를 보존하면서 도트 질감을 섞는다."""
+    image = image.convert('RGBA')
+    small = image.resize((max(1, image.width // cell), max(1, image.height // cell)),
+                         Image.Resampling.BOX)
+    dots = small.resize(image.size, Image.Resampling.NEAREST)
+    mixed = Image.blend(image, dots, strength)
+    mixed.putalpha(image.getchannel('A'))
+    return mixed
+
+
+def topview_sheets():
+    sources = {
+        'characters/player_sheet.png': ROOT.parent / '1주차' / 'player_sheet.png',
+        'characters/dokkaebi_sheet.png': ROOT.parent / '1주차' / 'dokkaebi_sheet1.png',
+        'characters/dokkaebi_vanish_sheet.png': ROOT.parent / '1주차' / 'dokkaebi_sheet.png',
+        'dokkaebi_den.png': ROOT.parent / '2주차' / 'assets' / 'environment' / 'dokkaebi_den.png',
+    }
+    for target, source in sources.items():
+        path = OUT / target
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pixel_mix(Image.open(source), 4, .45).save(path)
+    icons = ROOT.parent / '2주차' / 'assets' / 'icons'
+    (OUT / 'icons').mkdir(exist_ok=True)
+    for source in icons.glob('*.png'):
+        pixel_mix(Image.open(source), 3, .42).save(OUT / 'icons' / source.name)
+    rice = ROOT.parent / '3주차' / 'assets' / 'items' / 'baram_tteok'
+    (OUT / 'items').mkdir(exist_ok=True)
+    for color in ('white', 'green', 'pink'):
+        pixel_mix(Image.open(rice / f'baram_tteok_{color}.png'), 3, .48).save(
+            OUT / 'items' / f'baram_tteok_{color}.png')
 
 
 if __name__ == '__main__':
     for name in ('shelf', 'dairy', 'bread', 'drinks', 'ramen', 'snacks'):
         shelf(name)
     floor()
+    topview_sheets()
