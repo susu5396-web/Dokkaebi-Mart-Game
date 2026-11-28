@@ -21,7 +21,12 @@ def canvas(size):
 
 
 def finish(image, name):
-    image.save(OUT / f'{name}.png')
+    # 둥근 토이 판 위에 작은 계단형 픽셀 질감을 섞는다.
+    small = image.resize((image.width // 3, image.height // 3), Image.Resampling.BOX)
+    dots = small.resize(image.size, Image.Resampling.NEAREST)
+    mixed = Image.blend(image, dots, .42)
+    mixed.putalpha(image.getchannel('A'))
+    mixed.save(OUT / f'{name}.png')
 
 
 def raised(draw, size, outer, inner, radius=20, inset=6):
@@ -36,6 +41,8 @@ def timer():
     image = canvas((229, 81))
     d = ImageDraw.Draw(image)
     raised(d, image.size, WOOD, CREAM, 26)
+    d.ellipse((10, 5, 31, 25), fill='#d96756', outline=SHADOW, width=2)
+    d.ellipse((51, 5, 72, 25), fill='#d96756', outline=SHADOW, width=2)
     d.rounded_rectangle((12, 13, 69, 67), radius=17, fill='#e89863', outline=SHADOW, width=3)
     d.ellipse((19, 19, 62, 62), fill=LIGHT, outline=WOOD, width=4)
     d.line((40, 39, 40, 25), fill=SHADOW, width=3)
