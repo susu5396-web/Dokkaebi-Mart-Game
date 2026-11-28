@@ -11,8 +11,8 @@ OUT = ROOT / 'assets' / 'topview'
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def shelf():
-    source = Image.open(OUT / 'shelf_source.png').convert('RGBA')
+def shelf(name='shelf'):
+    source = Image.open(OUT / f'{name}_source.png').convert('RGBA')
     alpha = source.getchannel('A')
     bounds = alpha.point(lambda a: 255 if a > 80 else 0).getbbox()
     if bounds is None:
@@ -23,7 +23,7 @@ def shelf():
     source.thumbnail((380, 1080), Image.Resampling.LANCZOS)
     result = Image.new('RGBA', (400, 1120))
     result.alpha_composite(source, ((400 - source.width) // 2, (1120 - source.height) // 2))
-    result.save(OUT / 'shelf.png')
+    result.save(OUT / f'{name}.png')
 
 
 def floor():
@@ -49,5 +49,6 @@ def floor():
 
 
 if __name__ == '__main__':
-    shelf()
+    for name in ('shelf', 'dairy', 'bread', 'drinks', 'ramen', 'snacks'):
+        shelf(name)
     floor()
