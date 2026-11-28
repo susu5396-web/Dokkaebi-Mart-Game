@@ -73,7 +73,7 @@ class MarketHUD:
         for index, color in enumerate(('white', 'green', 'pink', 'white')):
             art.draw('week4/topview/items/baram_tteok_' + color,
                      (270 + index * 53, 34, 47, 44), trim=True)
-        art.text(f'×{tteok}', 528, 56, 29, cream, center=True)
+        art.text(f'x{tteok}', 528, 56, 29, cream, center=True)
 
         mx, my, mw, mh = MAP_RECT
         art.draw('week4/topview/ui/map_panel', MAP_RECT, fit=False)
@@ -118,7 +118,7 @@ class MarketHUD:
         for (sx, sy, sw, sh), pid in self.top_slots(state):
             product = PRODUCTS[pid]
             art.draw('week4/topview/icons/' + product.icon, (sx + 12, sy + 2, 50, 47), trim=True)
-            art.text(f'×{state.inventory[pid]}', sx + 53, sy + 53, 17, ink, center=True)
+            art.text(f'x{state.inventory[pid]}', sx + 53, sy + 53, 17, ink, center=True)
 
         rounded((16, SCREEN_H - 43, 380, 31), green, 10)
         art.text('WASD 이동   Shift 달리기   E 매대   Space 떡', 206,

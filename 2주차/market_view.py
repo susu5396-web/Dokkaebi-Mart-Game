@@ -33,10 +33,9 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         art.text(label, dx + dw / 2 - cx, label_y - cy, 23, center=True)
     for category, (x, y, w, h) in enumerate(SHELVES):
         # 세 개의 긴 모듈을 연결해 이동 가능한 8구간 매대를 표현한다.
-        shelf_asset = ('dairy', 'bread', 'drinks', 'ramen', 'snacks')[category]
         for part in range(3):
-            art.draw('week4/topview/' + shelf_asset,
-                     (x - cx, y + part * h / 3 - cy, w, h / 3), trim=True, fit=False)
+            art.draw_shelf_sprite(category,
+                     (x - cx, y + part * h / 3 - cy, w, h / 3))
         for label_y in (y - 26, y + h + 28):
             rounded((x - cx - 8, label_y - cy - 19, w + 16, 38), (143, 106, 68), 15)
             rounded((x - cx - 5, label_y - cy - 16, w + 10, 32), (255, 239, 204), 12)

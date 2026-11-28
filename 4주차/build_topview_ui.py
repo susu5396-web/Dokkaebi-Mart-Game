@@ -45,23 +45,33 @@ def raised(p, w, h, outer, inner, radius=18):
         p.rect((x, h-13, x+6, h-10), '#735737')
 
 
+def flowers(p, x, y):
+    for dx, dy in ((-9, 2), (8, -7), (12, 8)):
+        p.ellipse((x+dx-7, y+dy-4, x+dx+7, y+dy+4), '#78914c', '#526b3f')
+    for cx, cy in ((x-7, y-5), (x+7, y+5)):
+        for dx, dy in ((-5, 0), (5, 0), (0, -5), (0, 5)):
+            p.ellipse((cx+dx-4, cy+dy-4, cx+dx+4, cy+dy+4), '#fff8dc', '#e6d9ad')
+        p.ellipse((cx-3, cy-3, cx+3, cy+3), '#efbd49')
+
+
 def timer():
     p = Painter((229, 81))
     raised(p, 229, 81, WOOD, PAPER, 21)
     for x in (18, 53):
         p.ellipse((x, 3, x+19, 17), '#e88772', DARK, 2)
-    p.ellipse((12, 13, 79, 73), '#e79a66', DARK, 3)
+    p.ellipse((12, 13, 79, 73), '#e87862', DARK, 3)
     p.ellipse((20, 19, 71, 66), LIGHT, WOOD, 3)
     p.line(((45, 42), (45, 27)), DARK, 3)
     p.line(((45, 42), (56, 47)), DARK, 3)
     p.ellipse((41, 38, 49, 46), DARK)
+    for x, y in ((45, 22), (45, 61), (24, 42), (66, 42)):
+        p.rect((x-1, y-1, x+1, y+1), WOOD)
     p.save('timer_panel')
 
 
 def rice():
     p = Painter((303, 60))
     raised(p, 303, 60, '#ae875d', GREEN, 18)
-    p.rect((249, 13, 287, 43), '#44614b', outline='#b9c89d', radius=6)
     p.save('rice_panel')
 
 
@@ -86,9 +96,8 @@ def shopping():
     p.rect((133, 8, 224, 40), '#d88990', outline=DARK, width=2, radius=8)
     p.rect((154, 1, 203, 23), '#e9abb0', outline=DARK, width=2, radius=6)
     p.ellipse((174, 10, 182, 18), DARK)
-    for x, y, flip in ((23, 367, 1), (331, 366, -1)):
-        p.ellipse((x-10, y-5, x+10, y+5), '#8baa70', DARK)
-        p.line(((x-12*flip, y+7), (x+12*flip, y-6)), '#53734f', 2)
+    flowers(p, 20, 37)
+    flowers(p, 332, 375)
     p.save('shopping_panel')
 
 
@@ -98,6 +107,8 @@ def cart():
     p.line(((19, 27), (29, 27), (37, 55), (59, 55), (68, 35), (32, 35)), PAPER, 4)
     for x in (39, 59):
         p.ellipse((x-3, 59, x+4, 66), PAPER)
+    flowers(p, 16, 69)
+    flowers(p, 567, 68)
     p.save('cart_panel')
 
 

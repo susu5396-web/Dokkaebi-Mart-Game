@@ -34,6 +34,15 @@ class Art:
         self.images, self.bounds, self.fonts = {}, {}, {}
         self.sources, self.thumbnails = {}, {}
 
+    def draw_shelf_sprite(self, category, rect):
+        """Draw one isolated shelf from the reference-style transparent atlas."""
+        atlas = self.image('week4/topview/shelves_reference')
+        left = (30, 329, 628, 929, 1227)[category]
+        # The world owns its category labels; omit the atlas's blank nameplate.
+        src = p.SDL_Rect(left, 202, 282, 560)
+        dst = p.SDL_Rect(*map(int, rect))
+        p.SDL_RenderCopy(renderer(), atlas.texture, ctypes.byref(src), ctypes.byref(dst))
+
     def image(self, name):
         if name not in self.images:
             if name.startswith('week3/'):
