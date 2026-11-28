@@ -30,7 +30,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     x, y, w, h = CHECKOUT
     rounded((x - cx - CHECKOUT_RANGE, y - cy - CHECKOUT_RANGE,
              w + CHECKOUT_RANGE * 2, h + CHECKOUT_RANGE * 2), (235, 217, 168), 18)
-    art.draw('environment/checkout', (x - cx, y - cy, w, h), trim=True)
+    art.draw('week4/topview/checkout', (x - cx, y - cy, w, h), trim=True)
     art.text('계산대', x + w / 2 - cx, y + h + 24 - cy, 20, (86, 62, 45), center=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
