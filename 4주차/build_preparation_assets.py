@@ -47,15 +47,20 @@ def save_target(index, center):
 
 def main():
     DEST.mkdir(parents=True, exist_ok=True)
-    # 화면 배치는 승인된 원본에서 가져오고 떡 영역의 색만 교체한다.
-    original_background = Image.open(
-        ROOT / 'previews' / 'baram_tteok_minigame_needleless.png').convert('RGBA')
-    white_cake = Image.open(
+    # 승인된 제목·버튼·원 5개 시안을 그대로 사용한다.
+    image = Image.open(
+        ROOT / 'previews' / 'baram_tteok_title_space_design_example.png').convert('RGBA')
+    clean_track = Image.open(
         ROOT / 'previews' / 'baram_tteok_minigame_white_no_target.png').convert('RGBA')
-    mask = Image.new('L', original_background.size)
-    ImageDraw.Draw(mask).rectangle((275, 181, 1258, 745), fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(9))
-    image = Image.composite(white_cake, original_background, mask)
+    target_mask = Image.new('L', image.size)
+    ImageDraw.Draw(target_mask).rectangle((580, 239, 960, 335), fill=255)
+    image = Image.composite(clean_track, image,
+                            target_mask.filter(ImageFilter.GaussianBlur(7)))
+    # 예시의 첫 체크는 런타임에서만 표시한다. 두 번째 빈 원의 안쪽을 복제한다.
+    empty_inner = image.crop((677, 788, 711, 822))
+    inner_mask = Image.new('L', empty_inner.size)
+    ImageDraw.Draw(inner_mask).ellipse((1, 1, 32, 32), fill=255)
+    image.paste(empty_inner, (597, 788), inner_mask.filter(ImageFilter.GaussianBlur(2)))
     image.save(DEST / 'preparation_background.png')
 
     original = Image.open(PREVIEW).convert('RGBA')

@@ -1,12 +1,12 @@
-"""시작 전 네 번의 바람떡 바늘 맞추기."""
+"""시작 전 다섯 번의 바람떡 바늘 맞추기."""
 import ctypes
 import random
 
-ATTEMPTS = 4
+ATTEMPTS = 5
 FEEDBACK_SECONDS = .65
 IMAGE_W, IMAGE_H = 1550, 1015
 PIVOT_X, PIVOT_Y = 765, 663
-DOT_X = (654, 734, 814, 894)
+DOT_X = (614, 694, 774, 854, 934)
 DOT_Y = 805
 TARGET_CENTERS = tuple(.25 + index * .05 for index in range(11))
 TARGET_WIDTH = .24
@@ -26,7 +26,7 @@ class Preparation:
 
     @property
     def reward(self):
-        return 1 + self.successes
+        return min(5, 1 + self.successes)
 
     @property
     def done(self):

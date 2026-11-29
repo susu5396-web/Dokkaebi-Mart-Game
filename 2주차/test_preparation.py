@@ -6,36 +6,34 @@ from market_tteok import TteokSupply
 
 
 class PreparationTests(unittest.TestCase):
-    def test_all_rewards_and_exactly_four_attempts(self):
-        for successes in range(5):
+    def test_all_rewards_and_exactly_five_attempts(self):
+        for successes in range(6):
             game = Preparation()
-            for i in range(4):
-                game.phase = .5 if i < successes else .01
+            for i in range(5):
+                game.phase = game.target_center if i < successes else .01
                 self.assertTrue(game.stop())
                 game.update(FEEDBACK_SECONDS)
             self.assertTrue(game.done)
-            self.assertEqual(game.reward, successes + 1)
+            self.assertEqual(game.reward, min(5, successes + 1))
             self.assertFalse(game.stop())
-            self.assertEqual(len(game.results), 4)
+            self.assertEqual(len(game.results), 5)
 
-    def test_only_success_increases_difficulty(self):
+    def test_each_attempt_increases_speed_and_moves_target(self):
         game = Preparation()
         initial = game.speed, game.zone_width
+        first_target = game.target_index
         game.phase = 0
         game.stop()
-        self.assertEqual((game.speed, game.zone_width), initial)
-        game.update(FEEDBACK_SECONDS)
-        game.phase = .5
-        game.stop()
         self.assertGreater(game.speed, initial[0])
-        self.assertLess(game.zone_width, initial[1])
-        self.assertEqual(game.stopped_width, initial[1])
+        self.assertEqual(game.zone_width, initial[1])
+        game.update(FEEDBACK_SECONDS)
+        self.assertNotEqual(game.target_index, first_target)
 
     def test_bouncing_and_exact_zone_edges(self):
         game = Preparation()
         game.update(1000)
         self.assertTrue(0 <= game.position <= 1)
-        game.phase = .5 + game.zone_width / 2
+        game.phase = game.target_center + game.zone_width / 2
         game.stop()
         self.assertTrue(game.results[0])
 
