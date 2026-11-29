@@ -7,11 +7,10 @@ from market_art import ROOT, renderer
 
 class PlayerSprite:
     def __init__(self):
-        path = ROOT.parent / '1주차' / 'player_sheet.png'
+        path = ROOT.parent / '4주차/assets/topview/characters/player_hanbok_sheet.png'
         self.image = p.load_image(str(path))
-        self.top_image = p.load_image(str(ROOT.parent / '4주차/assets/topview/characters/player_sheet.png'))
+        self.top_image = self.image
         p.SDL_SetTextureScaleMode(self.image.texture, p.SDL_ScaleModeLinear)
-        p.SDL_SetTextureScaleMode(self.top_image.texture, p.SDL_ScaleModeNearest)
         self.frames = {}
         with Image.open(path) as sheet:
             alpha = sheet.getchannel('A').point(lambda value: 255 if value > 128 else 0)
