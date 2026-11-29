@@ -1,5 +1,6 @@
 """시작 전 네 번의 바람떡 바늘 맞추기."""
 import ctypes
+import random
 
 ATTEMPTS = 4
 FEEDBACK_SECONDS = .65
@@ -7,6 +8,8 @@ IMAGE_W, IMAGE_H = 1550, 1015
 PIVOT_X, PIVOT_Y = 765, 663
 DOT_X = (654, 734, 814, 894)
 DOT_Y = 805
+TARGET_CENTERS = tuple(.25 + index * .05 for index in range(11))
+TARGET_WIDTH = .24
 
 
 class Preparation:
@@ -15,6 +18,7 @@ class Preparation:
         self.phase = .29
         self.feedback = 0.0
         self.space_down = False
+        self.target_index = random.randrange(len(TARGET_CENTERS))
 
     @property
     def successes(self):
@@ -35,8 +39,11 @@ class Preparation:
 
     @property
     def zone_width(self):
-        # 이미지에 그려진 초록 성공 구간의 각도와 일치시킨다.
-        return .16
+        return TARGET_WIDTH
+
+    @property
+    def target_center(self):
+        return TARGET_CENTERS[self.target_index]
 
     @property
     def position(self):
@@ -49,6 +56,9 @@ class Preparation:
                 if self.done:
                     return 'stage'
                 self.phase = .29
+                choices = [index for index in range(len(TARGET_CENTERS))
+                           if index != self.target_index]
+                self.target_index = random.choice(choices)
             return None
         if not self.done:
             self.phase = (self.phase + max(0, dt) * self.speed) % 2
@@ -57,7 +67,7 @@ class Preparation:
     def stop(self):
         if self.done or self.feedback > 0:
             return False
-        self.results.append(abs(self.position - .5) <= self.zone_width / 2 + 1e-9)
+        self.results.append(abs(self.position - self.target_center) <= self.zone_width / 2 + 1e-9)
         self.feedback = FEEDBACK_SECONDS
         return True
 
@@ -84,6 +94,8 @@ class Preparation:
         sx, sy = SCREEN_W / IMAGE_W, SCREEN_H / IMAGE_H
         art.draw('week4/topview/ui/preparation_background',
                  (0, 0, SCREEN_W, SCREEN_H), fit=False)
+        art.draw(f'week4/topview/ui/preparation_target_{self.target_index:02d}',
+                 (320 * sx, 215 * sy, 910 * sx, 300 * sy), fit=False)
 
         needle = art.image('week4/topview/ui/preparation_needle')
         dst = p.SDL_Rect(round((PIVOT_X - 50) * sx), round((PIVOT_Y - 410) * sy),
@@ -98,4 +110,4 @@ class Preparation:
         for index in range(self.successes):
             x = DOT_X[index]
             art.draw('week4/topview/ui/preparation_success_dot',
-                     ((x - 21) * sx, (DOT_Y - 21) * sy, 42 * sx, 42 * sy), fit=False)
+                     ((x - 24) * sx, (DOT_Y - 24) * sy, 48 * sx, 48 * sy), fit=False)

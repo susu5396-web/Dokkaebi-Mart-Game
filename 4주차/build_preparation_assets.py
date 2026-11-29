@@ -1,19 +1,61 @@
 """승인된 미니게임 시안에서 정적 화면과 움직이는 UI 조각을 분리한다."""
 
 from pathlib import Path
+from math import cos, sin, pi, sqrt
 from PIL import Image, ImageDraw, ImageFilter
 
 
 ROOT = Path(__file__).resolve().parent
 PREVIEW = ROOT / 'previews' / 'baram_tteok_minigame_green_frame_flush.png'
 DEST = ROOT / 'assets' / 'topview' / 'ui'
-PIVOT = (765, 663)
+TARGET_CENTERS = tuple(.25 + index * .05 for index in range(11))
+TARGET_WIDTH = .24
+
+
+def track_point(position):
+    """바늘의 각도와 바람떡 위에 그려진 곡선의 교점을 구한다."""
+    angle = pi * (1 - position)
+    horizontal, vertical = cos(angle), sin(angle)
+    a = .00131 * horizontal * horizontal
+    radius = ((sqrt(vertical * vertical + 4 * a * 391) - vertical) / (2 * a)
+              if a > 1e-8 else 391 / vertical)
+    x = 765 + radius * horizontal
+    return x, 663 - radius * vertical
+
+
+def save_target(index, center):
+    scale = 3
+    points = [(round(x * scale), round(y * scale))
+              for x, y in (track_point(center - TARGET_WIDTH / 2 + TARGET_WIDTH * step / 80)
+                           for step in range(81))]
+    layer = Image.new('RGBA', (1550 * scale, 1015 * scale))
+    glow = Image.new('RGBA', layer.size)
+    ImageDraw.Draw(glow).line(points, fill=(104, 255, 28, 160), width=42 * scale,
+                              joint='curve')
+    layer.alpha_composite(glow.filter(ImageFilter.GaussianBlur(11 * scale)))
+    draw = ImageDraw.Draw(layer)
+    draw.line(points, fill=(252, 255, 195, 255), width=31 * scale, joint='curve')
+    draw.line(points, fill=(37, 212, 18, 255), width=25 * scale, joint='curve')
+    draw.line(points, fill=(80, 255, 27, 255), width=17 * scale, joint='curve')
+    for end in (points[0], points[-1]):
+        x, y = end
+        draw.ellipse((x-13*scale, y-13*scale, x+13*scale, y+13*scale),
+                     fill=(46, 227, 16, 255), outline=(252, 255, 195, 255), width=3*scale)
+    layer = layer.resize((1550, 1015), Image.Resampling.LANCZOS)
+    layer.crop((320, 215, 1230, 515)).save(DEST / f'preparation_target_{index:02d}.png')
 
 
 def main():
     DEST.mkdir(parents=True, exist_ok=True)
-    background = ROOT / 'previews' / 'baram_tteok_minigame_needleless.png'
-    image = Image.open(background).convert('RGBA')
+    # 화면 배치는 승인된 원본에서 가져오고 떡 영역의 색만 교체한다.
+    original_background = Image.open(
+        ROOT / 'previews' / 'baram_tteok_minigame_needleless.png').convert('RGBA')
+    white_cake = Image.open(
+        ROOT / 'previews' / 'baram_tteok_minigame_white_no_target.png').convert('RGBA')
+    mask = Image.new('L', original_background.size)
+    ImageDraw.Draw(mask).rectangle((275, 181, 1258, 745), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(9))
+    image = Image.composite(white_cake, original_background, mask)
     image.save(DEST / 'preparation_background.png')
 
     original = Image.open(PREVIEW).convert('RGBA')
@@ -40,11 +82,16 @@ def main():
               fill=(255, 169, 98, 230), width=2*scale)
     needle.resize((100, 430), Image.Resampling.LANCZOS).save(DEST / 'preparation_needle.png')
 
-    dot = Image.new('RGBA', (42*scale, 42*scale))
+    dot = Image.new('RGBA', (48*scale, 48*scale))
     draw = ImageDraw.Draw(dot)
-    draw.ellipse((4*scale, 4*scale, 38*scale, 38*scale), fill=(41, 107, 48))
-    draw.ellipse((8*scale, 8*scale, 34*scale, 34*scale), fill=(93, 181, 67))
-    dot.resize((42, 42), Image.Resampling.LANCZOS).save(DEST / 'preparation_success_dot.png')
+    draw.ellipse((1*scale, 1*scale, 47*scale, 47*scale), fill=(24, 73, 37))
+    draw.ellipse((5*scale, 5*scale, 43*scale, 43*scale), fill=(224, 238, 202))
+    draw.line([(13*scale, 24*scale), (21*scale, 32*scale), (36*scale, 16*scale)],
+              fill=(39, 120, 51), width=5*scale, joint='curve')
+    dot.resize((48, 48), Image.Resampling.LANCZOS).save(DEST / 'preparation_success_dot.png')
+
+    for index, center in enumerate(TARGET_CENTERS):
+        save_target(index, center)
 
 
 if __name__ == '__main__':
