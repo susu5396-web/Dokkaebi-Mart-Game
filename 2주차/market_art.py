@@ -45,6 +45,9 @@ class Art:
 
     def draw_shelf_sprite(self, category, rect):
         """Draw one isolated shelf from the reference-style transparent atlas."""
+        if category == 0:
+            self.draw('week4/topview/dairy_shelf_topview', rect, trim=True)
+            return
         atlas = self.image('week4/topview/shelves_reference')
         left = (30, 329, 628, 929, 1227)[category]
         # The world owns its category labels; omit the atlas's blank nameplate.
