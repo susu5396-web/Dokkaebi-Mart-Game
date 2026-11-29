@@ -15,23 +15,16 @@ def top_camera(actor):
 
 
 def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1):
-    # UI가 놓인 오른쪽과 아래쪽에는 월드 캐릭터를 그리지 않는다.
-    # 바깥쪽에도 같은 바닥을 깔아 패널 뒤 배경이 끊기지 않게 한다.
-    for y in range(0, SCREEN_H + 256, 256):
-        for x in range(0, SCREEN_W + 256, 256):
-            art.draw('week4/topview/floor_reference', (x, y, 256, 256))
+    # 바닥을 먼저 깔고, 오른쪽 UI는 HUD가 불투명한 패널로 덮는다.
+    tile = 400
+    for y in range(0, SCREEN_H + tile, tile):
+        for x in range(0, SCREEN_W + tile, tile):
+            art.draw('week4/topview/checker_floor_new', (x, y, tile, tile))
     cx, cy = top_camera(actor)
     clip((0, 0, VIEW_W, TOP_WORLD_H))
-    tile = 256
     for y in range(int(cy // tile) * tile, int(cy + TOP_WORLD_H) + tile, tile):
         for x in range(int(cx // tile) * tile, int(cx + VIEW_W) + tile, tile):
-            art.draw('week4/topview/floor_reference', (x - cx, y - cy, tile, tile))
-    # Decoration stays outside the playable bounds: no new obstacles or occlusion.
-    for edge_x in (-150, 1100):
-        art.draw_region('week4/topview/market_backdrop', (0, 0, 1536, 180),
-                        (edge_x - cx, -180 - cy, 1250, 180))
-        art.draw_region('week4/topview/market_backdrop', (0, 750, 1536, 274),
-                        (edge_x - cx, WORLD_H - cy, 1250, 224))
+            art.draw('week4/topview/checker_floor_new', (x - cx, y - cy, tile, tile))
     for index, (dx, dy, dw, dh) in enumerate(dokkaebi_dens(stage)):
         art.draw("week4/topview/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
         label_y = dy + dh + 20 if index == 0 else dy - 20
