@@ -44,9 +44,13 @@ class Art:
         self.sources, self.thumbnails = {}, {}
 
     def draw_shelf_sprite(self, category, rect):
-        """Draw a category-specific top-down shelf in the existing world bounds."""
+        """Draw a category shelf at its original aspect ratio, centered on the world shelf."""
         names = ('dairy', 'bread', 'drinks', 'ramen', 'snacks')
-        self.draw(f'week4/topview/{names[category]}_shelf_topview', rect, trim=True)
+        name = f'week4/topview/{names[category]}_shelf_green'
+        image = self.image(name)
+        x, y, w, h = rect
+        natural_w = h * image.w / image.h
+        self.draw(name, (x + (w - natural_w) / 2, y, natural_w, h))
 
     def draw_region(self, name, source, rect):
         """Render an atlas region without creating or modifying image files."""
@@ -70,7 +74,7 @@ class Art:
                           else p.SDL_ScaleModeLinear)
             p.SDL_SetTextureScaleMode(self.images[name].texture, scale_mode)
             with Image.open(path) as im:
-                if name.startswith(('icons/', 'ui/', 'week3/ui/')):
+                if name.startswith(('icons/', 'ui/', 'week3/ui/')) or name.endswith('_shelf_green'):
                     self.sources[name] = im.convert('RGBA')
                 # 생성 PNG의 거의 투명한 외곽 점 때문에 매대 크기가 줄지 않게 한다.
                 self.bounds[name] = (im.getchannel('A').point(lambda alpha: 255 if alpha > 128 else 0).getbbox()
