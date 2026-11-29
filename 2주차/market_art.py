@@ -24,6 +24,15 @@ def box(rect, color):
     p.SDL_RenderFillRect(renderer(), ctypes.byref(r))
 
 
+def overlay(rect, color, alpha):
+    """Blend a translucent color over an area already drawn on screen."""
+    p.SDL_SetRenderDrawBlendMode(renderer(), p.SDL_BLENDMODE_BLEND)
+    p.SDL_SetRenderDrawColor(renderer(), *color, alpha)
+    r = p.SDL_Rect(*map(int, rect))
+    p.SDL_RenderFillRect(renderer(), ctypes.byref(r))
+    p.SDL_SetRenderDrawBlendMode(renderer(), p.SDL_BLENDMODE_NONE)
+
+
 def clip(rect=None):
     r = p.SDL_Rect(*map(int, rect)) if rect else None
     p.SDL_RenderSetClipRect(renderer(), ctypes.byref(r) if r else None)

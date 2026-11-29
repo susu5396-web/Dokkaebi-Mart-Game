@@ -1,7 +1,7 @@
 """월드와 매대의 시각 표현. 입력과 수량 변경은 장면에서 처리한다."""
 from ui_theme import paper, rounded, PAPER, MINT, TEAL, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
-from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
+from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip, overlay
 from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, dokkaebi_dens, CHECKOUT_RANGE
 
 TOP_WORLD_H = 845
@@ -22,6 +22,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     for y in range(int(cy // tile) * tile, int(cy + SCREEN_H) + tile, tile):
         for x in range(int(cx // tile) * tile, int(cx + VIEW_W) + tile, tile):
             art.draw('week4/topview/checker_floor_new', (x - cx, y - cy, tile, tile))
+    overlay((0, 0, VIEW_W, SCREEN_H), (248, 241, 224), 32)
     clip((0, 0, VIEW_W, TOP_WORLD_H))
     for index, (dx, dy, dw, dh) in enumerate(dokkaebi_dens(stage)):
         art.draw("week4/topview/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
