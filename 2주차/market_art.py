@@ -74,7 +74,7 @@ class Art:
                           else p.SDL_ScaleModeLinear)
             p.SDL_SetTextureScaleMode(self.images[name].texture, scale_mode)
             with Image.open(path) as im:
-                if (name.startswith(('icons/', 'ui/', 'week3/ui/'))
+                if (name.startswith(('icons/', 'ui/', 'week3/ui/', 'week4/topview/list_icons/'))
                         or name.endswith(('_shelf_green', 'status_clock_clear'))):
                     self.sources[name] = im.convert('RGBA')
                 # 생성 PNG의 거의 투명한 외곽 점 때문에 매대 크기가 줄지 않게 한다.

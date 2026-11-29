@@ -120,7 +120,7 @@ class MarketHUD:
             rounded((lx + 3, cy - 11, 21, 21), cream, 3)
             if complete:
                 art.text('✓', lx + 14, cy, 25, green, center=True)
-            art.draw('week4/topview/icons/' + product.icon,
+            art.draw('week4/topview/list_icons/' + product.icon,
                      (lx + 40, cy - 19, 39, 39), trim=True)
             art.lines(product.name, lx + 191, cy, 207, 28, ink)
             art.text(f'{state.inventory.get(pid, 0)}/{count}',
