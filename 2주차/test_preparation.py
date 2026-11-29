@@ -25,13 +25,16 @@ class PreparationTests(unittest.TestCase):
         game.phase = 0
         game.stop()
         self.assertGreater(game.speed, initial[0])
-        self.assertLess(game.zone_width, initial[1])
+        self.assertEqual(game.zone_width, initial[1])
+        self.assertEqual(game.target_index, first_target)
         game.update(FEEDBACK_SECONDS)
+        self.assertLess(game.zone_width, initial[1])
         self.assertNotEqual(game.target_index, first_target)
         for attempt in range(1, 5):
             self.assertAlmostEqual(game.zone_width, initial[1] - .03 * attempt)
             game.phase = 0
             game.stop()
+            self.assertAlmostEqual(game.zone_width, initial[1] - .03 * attempt)
             game.update(FEEDBACK_SECONDS)
 
     def test_bouncing_and_exact_zone_edges(self):

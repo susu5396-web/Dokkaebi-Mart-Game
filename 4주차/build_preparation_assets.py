@@ -10,6 +10,7 @@ PREVIEW = ROOT / 'previews' / 'baram_tteok_minigame_green_frame_flush.png'
 DEST = ROOT / 'assets' / 'topview' / 'ui'
 TARGET_CENTERS = tuple(.25 + index * .05 for index in range(11))
 TARGET_WIDTH = .24
+TARGET_WIDTHS = tuple(TARGET_WIDTH - .03 * attempt for attempt in range(5))
 
 
 def track_point(position):
@@ -23,10 +24,10 @@ def track_point(position):
     return x, 663 - radius * vertical
 
 
-def save_target(index, center):
+def save_target(index, center, width=TARGET_WIDTH, attempt=0):
     scale = 3
     points = [(round(x * scale), round(y * scale))
-              for x, y in (track_point(center - TARGET_WIDTH / 2 + TARGET_WIDTH * step / 80)
+              for x, y in (track_point(center - width / 2 + width * step / 80)
                            for step in range(81))]
     layer = Image.new('RGBA', (1550 * scale, 1015 * scale))
     glow = Image.new('RGBA', layer.size)
@@ -42,7 +43,9 @@ def save_target(index, center):
         draw.ellipse((x-13*scale, y-13*scale, x+13*scale, y+13*scale),
                      fill=(46, 227, 16, 255), outline=(252, 255, 195, 255), width=3*scale)
     layer = layer.resize((1550, 1015), Image.Resampling.LANCZOS)
-    layer.crop((320, 215, 1230, 515)).save(DEST / f'preparation_target_{index:02d}.png')
+    name = (f'preparation_target_{index:02d}.png' if attempt == 0
+            else f'preparation_target_{attempt}_{index:02d}.png')
+    layer.crop((320, 215, 1230, 515)).save(DEST / name)
 
 
 def main():
@@ -95,8 +98,9 @@ def main():
               fill=(39, 120, 51), width=5*scale, joint='curve')
     dot.resize((48, 48), Image.Resampling.LANCZOS).save(DEST / 'preparation_success_dot.png')
 
-    for index, center in enumerate(TARGET_CENTERS):
-        save_target(index, center)
+    for attempt, width in enumerate(TARGET_WIDTHS):
+        for index, center in enumerate(TARGET_CENTERS):
+            save_target(index, center, width, attempt)
 
 
 if __name__ == '__main__':
