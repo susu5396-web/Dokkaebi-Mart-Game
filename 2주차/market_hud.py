@@ -76,16 +76,19 @@ class MarketHUD:
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
 
-        # The shared rail stays fixed while the camera scrolls; only remaining cakes are drawn.
-        art.draw('week4/topview/ui/status_rail_blank', (52, 124, 455, 75), trim=True)
-        art.draw('week4/topview/ui/status_clock', (76, 136, 50, 50), trim=True)
+        # Hang the status sign from the fixed ceiling frame; live values remain separate.
+        art.draw('week4/topview/ui/hanging_status_sign',
+                 (52, 10, 600, 240))
+        art.draw('week4/topview/ui/status_clock', (104, 169, 52, 52), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', 190, 161, 37,
+        art.text(f'{minutes:02d}:{seconds:02d}', 242, 195, 44,
                  (175, 45, 39) if state.remaining < 60 else ink, center=True)
         colors = ('white', 'green', 'pink', 'white', 'green')
-        for index in range(min(tteok, len(colors))):
+        visible = min(tteok, len(colors))
+        cake_start = 493 - (visible - 1) * 44 / 2 - 19
+        for index in range(visible):
             art.draw('week4/topview/items/baram_tteok_' + colors[index],
-                     (295 + index * 37, 142, 34, 37), trim=True)
+                     (cake_start + index * 44, 177, 38, 41), trim=True)
 
         art.text('지도', VIEW_W + 210, 127, 33, ink, center=True)
         mx, my, mw, mh = TOP_MAP_RECT
