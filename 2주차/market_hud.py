@@ -136,7 +136,7 @@ class MarketHUD:
             rounded((sx + 2, sy + 2, 108, 63), (255, 241, 209), 8)
         for (sx, sy, sw, sh), pid in self.top_slots(state):
             product = PRODUCTS[pid]
-            art.draw('week4/topview/icons/' + product.icon,
+            art.draw('week4/topview/list_icons/' + product.icon,
                      (sx + 8, sy + 9, 47, 47), trim=True)
             art.text(f'x{state.inventory[pid]}', sx + 82, sy + 34,
                      20, ink, center=True)

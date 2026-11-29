@@ -39,7 +39,7 @@ class Preparation:
 
     @property
     def zone_width(self):
-        return TARGET_WIDTH
+        return TARGET_WIDTH - .03 * len(self.results)
 
     @property
     def target_center(self):
@@ -94,8 +94,14 @@ class Preparation:
         sx, sy = SCREEN_W / IMAGE_W, SCREEN_H / IMAGE_H
         art.draw('week4/topview/ui/preparation_background',
                  (0, 0, SCREEN_W, SCREEN_H), fit=False)
-        art.draw(f'week4/topview/ui/preparation_target_{self.target_index:02d}',
-                 (320 * sx, 215 * sy, 910 * sx, 300 * sy), fit=False)
+        target_name = f'week4/topview/ui/preparation_target_{self.target_index:02d}'
+        art.image(target_name)
+        left, _, right, _ = art.bounds[target_name]
+        target_center_x = (left + right) / 2
+        target_scale = self.zone_width / TARGET_WIDTH
+        art.draw(target_name,
+                 ((320 + target_center_x * (1 - target_scale)) * sx,
+                  215 * sy, 910 * target_scale * sx, 300 * sy), fit=False)
 
         needle = art.image('week4/topview/ui/preparation_needle')
         dst = p.SDL_Rect(round((PIVOT_X - 50) * sx), round((PIVOT_Y - 410) * sy),
