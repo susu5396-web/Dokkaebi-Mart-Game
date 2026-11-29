@@ -79,9 +79,9 @@ class MarketHUD:
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
 
-        art.draw('week4/topview/ui/status_clock_clear', (108, 61, 44, 44), trim=True)
+        art.draw('week4/topview/ui/status_clock_clear', (73, 61, 44, 44), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', 204, 83, 37,
+        art.text(f'{minutes:02d}:{seconds:02d}', 169, 83, 37,
                  (175, 45, 39) if state.remaining < 60 else ink, center=True)
         colors = ('white', 'green', 'pink', 'white', 'green')
         visible = min(tteok, len(colors))
