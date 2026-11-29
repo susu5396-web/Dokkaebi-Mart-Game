@@ -78,17 +78,17 @@ class MarketHUD:
 
         # Hang the status sign from the fixed ceiling frame; live values remain separate.
         art.draw('week4/topview/ui/hanging_status_sign',
-                 (52, 10, 600, 240))
-        art.draw('week4/topview/ui/status_clock', (104, 169, 52, 52), trim=True)
+                 (52, 0, 510, 204))
+        art.draw('week4/topview/ui/status_clock', (96, 135, 44, 44), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', 242, 195, 44,
+        art.text(f'{minutes:02d}:{seconds:02d}', 214, 157, 37,
                  (175, 45, 39) if state.remaining < 60 else ink, center=True)
         colors = ('white', 'green', 'pink', 'white', 'green')
         visible = min(tteok, len(colors))
-        cake_start = 493 - (visible - 1) * 44 / 2 - 19
+        cake_start = 427 - (visible - 1) * 37 / 2 - 16
         for index in range(visible):
             art.draw('week4/topview/items/baram_tteok_' + colors[index],
-                     (cake_start + index * 44, 177, 38, 41), trim=True)
+                     (cake_start + index * 37, 142, 32, 35), trim=True)
 
         art.text('지도', VIEW_W + 210, 127, 33, ink, center=True)
         mx, my, mw, mh = TOP_MAP_RECT
