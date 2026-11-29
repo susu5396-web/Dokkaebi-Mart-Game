@@ -69,13 +69,12 @@ class MarketHUD:
         """Compose separate transparent decorations with crisp live game information."""
         ink, wood, cream = (49, 34, 25), (110, 66, 34), (255, 246, 222)
         green = (47, 91, 59)
-        art.draw('week4/topview/ui/market_border_overlay',
-                 (0, 0, VIEW_W, SCREEN_H), fit=False)
         box((VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), (243, 221, 181))
-        # Both generated frames have a transparent outer margin; overlap it so the
-        # wooden rails meet instead of leaving a strip of bare floor between them.
+        # Draw the green frame over the shared rail so its edge reaches the viewport boundary.
         art.draw('week4/topview/ui/connected_sidebar_blank',
                  (VIEW_W - 30, 0, SCREEN_W - VIEW_W + 30, SCREEN_H), fit=False)
+        art.draw('week4/topview/ui/market_green_border',
+                 (0, 0, VIEW_W, SCREEN_H), fit=False)
 
         # The shared rail stays fixed while the camera scrolls; only remaining cakes are drawn.
         art.draw('week4/topview/ui/status_rail_blank', (52, 124, 455, 75), trim=True)
