@@ -205,7 +205,7 @@ class Game:
                 self.fade_phase = None
             return
         if self.scene == 'preparation':
-            self.preparation.update(dt)
+            self.request_scene(self.preparation.update(dt))
             return
         if self.scene == 'stage':
             self.market.update(dt)

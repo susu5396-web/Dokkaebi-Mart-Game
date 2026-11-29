@@ -1,15 +1,20 @@
-"""시작 전 네 번의 바늘 맞추기. 기본 1개와 성공 수만큼 퇴치 횟수를 받는다."""
+"""시작 전 네 번의 바람떡 바늘 맞추기."""
+import ctypes
+
 ATTEMPTS = 4
 FEEDBACK_SECONDS = .65
+IMAGE_W, IMAGE_H = 1550, 1015
+PIVOT_X, PIVOT_Y = 765, 663
+DOT_X = (654, 734, 814, 894)
+DOT_Y = 805
 
 
 class Preparation:
     def __init__(self):
         self.results = []
-        self.phase = .08
+        self.phase = .29
         self.feedback = 0.0
         self.space_down = False
-        self.stopped_width = self.zone_width
 
     @property
     def successes(self):
@@ -25,11 +30,13 @@ class Preparation:
 
     @property
     def speed(self):
-        return .65 + .22 * self.successes
+        # 실패해도 다음 시도는 빨라진다.
+        return .65 + .20 * len(self.results)
 
     @property
     def zone_width(self):
-        return .32 * .80 ** self.successes
+        # 이미지에 그려진 초록 성공 구간의 각도와 일치시킨다.
+        return .16
 
     @property
     def position(self):
@@ -38,16 +45,18 @@ class Preparation:
     def update(self, dt):
         if self.feedback > 0:
             self.feedback = max(0, self.feedback - max(0, dt))
-            if self.feedback == 0 and not self.done:
-                self.phase = .08
-            return
+            if self.feedback == 0:
+                if self.done:
+                    return 'stage'
+                self.phase = .29
+            return None
         if not self.done:
             self.phase = (self.phase + max(0, dt) * self.speed) % 2
+        return None
 
     def stop(self):
         if self.done or self.feedback > 0:
             return False
-        self.stopped_width = self.zone_width
         self.results.append(abs(self.position - .5) <= self.zone_width / 2 + 1e-9)
         self.feedback = FEEDBACK_SECONDS
         return True
@@ -64,45 +73,29 @@ class Preparation:
                 if not event.key.repeat and not self.space_down:
                     self.stop()
                 self.space_down = True
-            elif not event.key.repeat:
-                if key == p.SDLK_ESCAPE:
-                    return 'lobby'
-                if key in (p.SDLK_RETURN, p.SDLK_KP_ENTER) and self.done and self.feedback == 0:
-                    return 'stage'
+            elif not event.key.repeat and key == p.SDLK_ESCAPE:
+                return 'lobby'
         return None
 
     def draw(self, art, stage):
-        from market_art import box, SCREEN_W, SCREEN_H
-        from ui_theme import paper, BACKGROUND
-        center = SCREEN_W / 2
-        box((0, 0, SCREEN_W, SCREEN_H), BACKGROUND)
-        paper((190, 120, SCREEN_W - 380, 700), decorated=True)
-        art.text(f'STAGE {stage} / 시작 전 미니게임', center, 174, 25, center=True)
-        art.text('도깨비 잡을 준비!', center, 235, 48, center=True)
-        art.text('초록 구간에 바늘이 들어오면 Space!', center, 300, 28, center=True)
-        art.text('기본 1개 + 성공당 1개 / 총 4번 도전', center, 345, 24, center=True)
-        left, top, width = 300, 430, SCREEN_W - 600
-        zone = self.stopped_width if self.feedback > 0 else self.zone_width
-        box((left - 5, top - 5, width + 10, 72), (62, 86, 108))
-        box((left, top, width, 62), (211, 218, 217))
-        box((left + width * (.5 - zone / 2), top, width * zone, 62), (90, 184, 119))
-        needle = left + width * self.position
-        box((needle - 4, top - 18, 8, 98), (205, 64, 50))
-        for index in range(ATTEMPTS):
-            x = center - 180 + index * 120
-            result = self.results[index] if index < len(self.results) else None
-            color = (88, 166, 112) if result is True else (197, 106, 92) if result is False else (180, 190, 194)
-            box((x - 43, 552, 86, 43), color)
-            art.text('성공' if result is True else '실패' if result is False else str(index + 1),
-                     x, 574, 23, (255, 255, 255), True)
-        art.text(f'바람떡 {self.reward}개 확보 / 최대 5개', center, 643, 32, center=True)
-        if self.done:
-            note = 'Enter: 이 수량으로 마트 입장' if self.feedback == 0 else '마지막 결과를 확인하세요'
-        elif self.feedback > 0:
-            note = '성공! 다음 도전은 더 빠르고 좁아집니다.' if self.results[-1] else '괜찮아요! 다음 기회를 노려보세요.'
-        else:
-            note = f'{len(self.results) + 1} / 4회 도전 중 / Space: 바늘 멈추기'
-        art.text(note, center, 704, 26, center=True)
-        art.text('본 게임 Space: 가까운 도깨비 1마리 퇴치 / 성공 시 바람떡 1개 소모',
-                 center, 759, 22, center=True)
-        art.text('Esc: 로비로 돌아가기', center, 862, 23, center=True)
+        import pico2d as p
+        from market_art import SCREEN_W, SCREEN_H, renderer
+
+        sx, sy = SCREEN_W / IMAGE_W, SCREEN_H / IMAGE_H
+        art.draw('week4/topview/ui/preparation_background',
+                 (0, 0, SCREEN_W, SCREEN_H), fit=False)
+
+        needle = art.image('week4/topview/ui/preparation_needle')
+        dst = p.SDL_Rect(round((PIVOT_X - 50) * sx), round((PIVOT_Y - 410) * sy),
+                         round(100 * sx), round(430 * sy))
+        center = p.SDL_Point(round(50 * sx), round(410 * sy))
+        angle = (self.position - .5) * 180
+        p.SDL_RenderCopyEx(renderer(), needle.texture, None, ctypes.byref(dst),
+                           angle, ctypes.byref(center), p.SDL_FLIP_NONE)
+        art.draw('week4/topview/ui/preparation_pivot',
+                 (713 * sx, 611 * sy, 104 * sx, 104 * sy), fit=False)
+
+        for index in range(self.successes):
+            x = DOT_X[index]
+            art.draw('week4/topview/ui/preparation_success_dot',
+                     ((x - 21) * sx, (DOT_Y - 21) * sy, 42 * sx, 42 * sy), fit=False)
