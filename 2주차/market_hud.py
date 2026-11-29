@@ -7,9 +7,9 @@ from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
 MAP_RECT = (VIEW_W + 12, 12, 396, 280)
 LIST_RECT = (VIEW_W + 12, 322, 396, 280)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
-TOP_MAP_RECT = (VIEW_W + 6, 12, 408, 250)
-TOP_LIST_RECT = (VIEW_W + 6, 274, 408, 380)
-TOP_CART_RECT = (VIEW_W + 6, 664, 408, 260)
+TOP_MAP_RECT = (VIEW_W + 42, 159, 334, 137)
+TOP_LIST_RECT = (VIEW_W + 28, 383, 364, 309)
+TOP_CART_RECT = (VIEW_W + 27, 778, 366, 153)
 
 
 def cart_cell(index):
@@ -49,8 +49,8 @@ class MarketHUD:
     def top_slots(self, state):
         ids = list(state.inventory)
         self.offset = max(0, min(self.offset, max(0, ((len(ids) - 1) // 3 - 1) * 3)))
-        return [((TOP_CART_RECT[0] + 26 + index % 3 * 118,
-                  TOP_CART_RECT[1] + 72 + index // 3 * 70, 111, 63), pid)
+        return [((TOP_CART_RECT[0] + index % 3 * 120,
+                  TOP_CART_RECT[1] + index // 3 * 74, 112, 67), pid)
                 for index, pid in enumerate(ids[self.offset:self.offset + 6])]
 
     def top_click(self, x, y, state):
@@ -66,69 +66,77 @@ class MarketHUD:
             self.top_slots(state)
 
     def draw_top(self, art, state, actor, dokkaebi, tteok):
-        """Draw the three matching panels beside the top-down playfield."""
-        cream, ink, green = (255, 240, 207), (75, 58, 42), (53, 77, 57)
-        box((VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), (247, 235, 211))
+        """Compose separate transparent decorations with crisp live game information."""
+        ink, wood, cream = (49, 34, 25), (110, 66, 34), (255, 246, 222)
+        green = (47, 91, 59)
+        art.draw('week4/topview/ui/market_border_overlay',
+                 (0, 0, VIEW_W, SCREEN_H), fit=False)
+        box((VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), (243, 221, 181))
+        art.draw('week4/topview/ui/connected_sidebar_blank',
+                 (VIEW_W - 2, 0, SCREEN_W - VIEW_W + 2, SCREEN_H), fit=False)
 
-        art.draw('week4/topview/ui/timer_panel', (16, 17, 229, 81), fit=False)
+        # The shared rail stays fixed while the camera scrolls; only remaining cakes are drawn.
+        art.draw('week4/topview/ui/status_rail_blank', (52, 124, 455, 75), trim=True)
+        art.draw('week4/topview/ui/status_clock', (76, 136, 50, 50), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', 157, 56, 34,
-                 timer_color(state.remaining), center=True)
+        art.text(f'{minutes:02d}:{seconds:02d}', 190, 161, 37,
+                 (175, 45, 39) if state.remaining < 60 else ink, center=True)
+        colors = ('white', 'green', 'pink', 'white', 'green')
+        for index in range(min(tteok, len(colors))):
+            art.draw('week4/topview/items/baram_tteok_' + colors[index],
+                     (295 + index * 37, 142, 34, 37), trim=True)
 
-        art.draw('week4/topview/ui/rice_panel', (258, 27, 303, 60), fit=False)
-        for index, color in enumerate(('white', 'green', 'pink', 'white')):
-            art.draw('week4/topview/items/baram_tteok_' + color,
-                     (270 + index * 53, 34, 47, 44), trim=True)
-        art.text(f'x{tteok}', 528, 56, 29, cream, center=True)
-
+        art.text('지도', VIEW_W + 210, 127, 29, ink, center=True)
         mx, my, mw, mh = TOP_MAP_RECT
-        art.draw('week4/topview/ui/map_concept_1', TOP_MAP_RECT, trim=True, fit=False)
-        ax, ay, aw, ah = mx + 34, my + 68, mw - 68, 132
         for sx, sy, sw, sh in SHELVES:
-            rx, ry = ax + sx / WORLD_W * aw, ay + sy / WORLD_H * ah
-            rw, rh = max(8, sw / WORLD_W * aw), sh / WORLD_H * ah
-            rounded((rx, ry, rw, rh), (145, 112, 78), 3)
+            rx, ry = mx + sx / WORLD_W * mw, my + sy / WORLD_H * mh
+            rw, rh = max(9, sw / WORLD_W * mw), sh / WORLD_H * mh
+            rounded((rx, ry, rw, rh), wood, 3)
             rounded((rx + 2, ry + 2, max(3, rw - 4), max(3, rh - 4)),
-                    (192, 160, 118), 2)
-        px, py = ax + actor.x / WORLD_W * aw, ay + actor.y / WORLD_H * ah
-        rounded((px - 5, py - 5, 10, 10), (50, 126, 224), 3)
+                    (187, 145, 99), 2)
+        px, py = mx + actor.x / WORLD_W * mw, my + actor.y / WORLD_H * mh
+        rounded((px - 5, py - 5, 10, 10), (40, 105, 215), 3)
         for enemy in dokkaebi:
             if enemy.phase == 'active':
-                gx, gy = ax + enemy.x / WORLD_W * aw, ay + enemy.y / WORLD_H * ah
-                rounded((gx - 4, gy - 4, 8, 8), (198, 108, 166), 2)
+                gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
+                rounded((gx - 4, gy - 4, 8, 8), (173, 70, 141), 2)
 
+        art.text('장보기 목록', VIEW_W + 210, 359, 31, ink, center=True)
         lx, ly, lw, lh = TOP_LIST_RECT
-        art.draw('week4/topview/ui/shopping_concept_1_five_rows',
-                 TOP_LIST_RECT, trim=True, fit=False)
-        for index, (pid, count) in enumerate(state.required.items()):
+        rows = list(state.required.items())
+        row_h = lh / max(5, len(rows))
+        for index, (pid, count) in enumerate(rows):
             product = PRODUCTS[pid]
-            cy = ly + 120 + index * 48
+            cy = ly + (index + .5) * row_h
             complete = state.inventory.get(pid, 0) >= count
+            rounded((lx, cy - 14, 27, 27), wood, 5)
+            rounded((lx + 3, cy - 11, 21, 21), cream, 3)
             if complete:
-                art.text('✓', lx + 50, cy, 22, green, center=True)
+                art.text('✓', lx + 14, cy, 25, green, center=True)
             art.draw('week4/topview/icons/' + product.icon,
-                     (lx + 72, cy - 15, 30, 30), trim=True)
-            art.text(product.name, lx + 215, cy, 17, ink,
-                     center=True, max_width=190)
+                     (lx + 40, cy - 19, 39, 39), trim=True)
+            art.lines(product.name, lx + 191, cy, 207, 22, ink)
             art.text(f'{state.inventory.get(pid, 0)}/{count}',
-                     lx + lw - 39, cy, 16, green if complete else ink,
-                     center=True)
+                     lx + lw - 30, cy, 23, green if complete else ink, center=True)
+            if index < len(rows) - 1:
+                box((lx, ly + (index + 1) * row_h - 1, lw, 2), (192, 144, 92))
 
-        ix, iy, iw, ih = TOP_CART_RECT
-        art.draw('week4/topview/ui/inventory_concept_1_empty',
-                 TOP_CART_RECT, trim=True, fit=False)
+        art.text('인벤토리', VIEW_W + 210, 749, 29, ink, center=True)
+        for index in range(6):
+            sx = TOP_CART_RECT[0] + index % 3 * 120
+            sy = TOP_CART_RECT[1] + index // 3 * 74
+            rounded((sx, sy, 112, 67), (168, 116, 71), 10)
+            rounded((sx + 2, sy + 2, 108, 63), (255, 241, 209), 8)
         for (sx, sy, sw, sh), pid in self.top_slots(state):
             product = PRODUCTS[pid]
             art.draw('week4/topview/icons/' + product.icon,
-                     (sx + 8, sy + 8, 45, 45), trim=True)
-            art.text(f'x{state.inventory[pid]}', sx + 79, sy + 32,
-                     18, ink, center=True)
-        footer = f'상품 {len(state.inventory)}종'
-        if len(state.inventory) > 6:
-            footer += '  ·  휠로 보기'
-        art.text(footer, ix + iw / 2, iy + 236, 18, ink, center=True)
+                     (sx + 8, sy + 9, 47, 47), trim=True)
+            art.text(f'x{state.inventory[pid]}', sx + 82, sy + 34,
+                     20, ink, center=True)
+        art.text(f'{len(state.inventory)}종' + (' · 휠' if len(state.inventory) > 6 else ''),
+                 VIEW_W + 365, 752, 17, ink, center=True)
 
-        rounded((16, SCREEN_H - 43, 380, 31), green, 10)
+        rounded((16, SCREEN_H - 43, 380, 31), (42, 70, 46), 10)
         art.text('WASD 이동   Shift 달리기   E 매대   Space 떡',
                  206, SCREEN_H - 27, 17, cream, center=True)
 
