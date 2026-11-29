@@ -73,22 +73,22 @@ class MarketHUD:
         # Draw the green frame over the shared rail so its edge reaches the viewport boundary.
         art.draw('week4/topview/ui/connected_sidebar_blank',
                  (VIEW_W - 30, 0, SCREEN_W - VIEW_W + 30, SCREEN_H), fit=False)
+        # Tuck the sign into the top-left wood frame without changing its colors.
+        art.draw('week4/topview/ui/status_sign_no_rope',
+                 (0, 39, 510, 90), trim=True)
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
 
-        # Keep the compact sign just below the ceiling without hanging ropes.
-        art.draw('week4/topview/ui/status_sign_no_rope',
-                 (52, 72, 510, 90), trim=True)
-        art.draw('week4/topview/ui/status_clock', (96, 94, 44, 44), trim=True)
+        art.draw('week4/topview/ui/status_clock_clear', (108, 61, 44, 44), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', 214, 116, 37,
+        art.text(f'{minutes:02d}:{seconds:02d}', 204, 83, 37,
                  (175, 45, 39) if state.remaining < 60 else ink, center=True)
         colors = ('white', 'green', 'pink', 'white', 'green')
         visible = min(tteok, len(colors))
-        cake_start = 427 - (visible - 1) * 37 / 2 - 16
+        cake_start = 382 - (visible - 1) * 37 / 2 - 16
         for index in range(visible):
             art.draw('week4/topview/items/baram_tteok_' + colors[index],
-                     (cake_start + index * 37, 99, 32, 35), trim=True)
+                     (cake_start + index * 37, 66, 32, 35), trim=True)
 
         art.text('지도', VIEW_W + 210, 127, 33, ink, center=True)
         mx, my, mw, mh = TOP_MAP_RECT
