@@ -72,8 +72,10 @@ class MarketHUD:
         art.draw('week4/topview/ui/market_border_overlay',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
         box((VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), (243, 221, 181))
+        # Both generated frames have a transparent outer margin; overlap it so the
+        # wooden rails meet instead of leaving a strip of bare floor between them.
         art.draw('week4/topview/ui/connected_sidebar_blank',
-                 (VIEW_W - 2, 0, SCREEN_W - VIEW_W + 2, SCREEN_H), fit=False)
+                 (VIEW_W - 30, 0, SCREEN_W - VIEW_W + 30, SCREEN_H), fit=False)
 
         # The shared rail stays fixed while the camera scrolls; only remaining cakes are drawn.
         art.draw('week4/topview/ui/status_rail_blank', (52, 124, 455, 75), trim=True)
@@ -86,7 +88,7 @@ class MarketHUD:
             art.draw('week4/topview/items/baram_tteok_' + colors[index],
                      (295 + index * 37, 142, 34, 37), trim=True)
 
-        art.text('지도', VIEW_W + 210, 127, 29, ink, center=True)
+        art.text('지도', VIEW_W + 210, 127, 33, ink, center=True)
         mx, my, mw, mh = TOP_MAP_RECT
         for sx, sy, sw, sh in SHELVES:
             rx, ry = mx + sx / WORLD_W * mw, my + sy / WORLD_H * mh
@@ -101,7 +103,7 @@ class MarketHUD:
                 gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
                 rounded((gx - 4, gy - 4, 8, 8), (173, 70, 141), 2)
 
-        art.text('장보기 목록', VIEW_W + 210, 359, 31, ink, center=True)
+        art.text('장보기 목록', VIEW_W + 210, 359, 35, ink, center=True)
         lx, ly, lw, lh = TOP_LIST_RECT
         rows = list(state.required.items())
         row_h = lh / max(5, len(rows))
@@ -115,13 +117,13 @@ class MarketHUD:
                 art.text('✓', lx + 14, cy, 25, green, center=True)
             art.draw('week4/topview/icons/' + product.icon,
                      (lx + 40, cy - 19, 39, 39), trim=True)
-            art.lines(product.name, lx + 191, cy, 207, 22, ink)
+            art.lines(product.name, lx + 191, cy, 207, 26, ink)
             art.text(f'{state.inventory.get(pid, 0)}/{count}',
-                     lx + lw - 30, cy, 23, green if complete else ink, center=True)
+                     lx + lw - 30, cy, 25, green if complete else ink, center=True)
             if index < len(rows) - 1:
                 box((lx, ly + (index + 1) * row_h - 1, lw, 2), (192, 144, 92))
 
-        art.text('인벤토리', VIEW_W + 210, 749, 29, ink, center=True)
+        art.text('인벤토리', VIEW_W + 210, 749, 33, ink, center=True)
         for index in range(6):
             sx = TOP_CART_RECT[0] + index % 3 * 120
             sy = TOP_CART_RECT[1] + index // 3 * 74
