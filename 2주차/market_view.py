@@ -22,7 +22,8 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
     for y in range(int(cy // tile) * tile, int(cy + SCREEN_H) + tile, tile):
         for x in range(int(cx // tile) * tile, int(cx + VIEW_W) + tile, tile):
             art.draw('week4/topview/warm_checker_floor', (x - cx, y - cy, tile, tile))
-    clip((0, 0, VIEW_W, TOP_WORLD_H))
+    # Shelves and actors may continue below the former controls strip.
+    clip((0, 0, VIEW_W, SCREEN_H))
     for index, (dx, dy, dw, dh) in enumerate(dokkaebi_dens(stage)):
         art.draw("week4/topview/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
         label_y = dy + dh + 20 if index == 0 else dy - 20

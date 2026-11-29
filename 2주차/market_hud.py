@@ -7,8 +7,8 @@ from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
 MAP_RECT = (VIEW_W + 12, 12, 396, 280)
 LIST_RECT = (VIEW_W + 12, 322, 396, 280)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
-TOP_MAP_RECT = (VIEW_W + 42, 159, 334, 137)
-TOP_LIST_RECT = (VIEW_W + 28, 383, 364, 309)
+TOP_MAP_RECT = (VIEW_W + 44, 113, 332, 104)
+TOP_LIST_RECT = (VIEW_W + 28, 306, 364, 368)
 TOP_CART_RECT = (VIEW_W + 27, 778, 366, 153)
 
 
@@ -72,25 +72,28 @@ class MarketHUD:
         box((VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), (243, 221, 181))
         # Draw the green frame over the shared rail so its edge reaches the viewport boundary.
         art.draw('week4/topview/ui/connected_sidebar_blank',
-                 (VIEW_W - 30, 0, SCREEN_W - VIEW_W + 30, SCREEN_H), fit=False)
+                 (VIEW_W - 25, 0, SCREEN_W - VIEW_W + 25, SCREEN_H),
+                 trim=True, fit=False)
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
         # Keep the status sign in front of the frame so its contents stay visible.
+        sign_x = 5
+        sign_y = 33
         art.draw('week4/topview/ui/status_sign_no_rope',
-                 (0, 39, 510, 90), trim=True)
+                 (sign_x, sign_y, 495, 90), trim=True)
 
-        art.draw('week4/topview/ui/status_clock_clear', (73, 61, 44, 44), trim=True)
+        art.draw('week4/topview/ui/status_clock_clear', (sign_x + 38, sign_y + 22, 44, 44), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', 169, 83, 37,
+        art.text(f'{minutes:02d}:{seconds:02d}', sign_x + 169, sign_y + 44, 37,
                  (175, 45, 39) if state.remaining < 60 else ink, center=True)
         colors = ('white', 'green', 'pink', 'white', 'green')
         visible = min(tteok, len(colors))
-        cake_start = 382 - (visible - 1) * 37 / 2 - 16
+        cake_start = sign_x + 382 - (visible - 1) * 37 / 2 - 16
         for index in range(visible):
             art.draw('week4/topview/items/baram_tteok_' + colors[index],
-                     (cake_start + index * 37, 66, 32, 35), trim=True)
+                     (cake_start + index * 37, sign_y + 27, 32, 35), trim=True)
 
-        art.text('지도', VIEW_W + 210, 127, 33, ink, center=True)
+        art.text('지도', VIEW_W + 210, 76, 33, ink, center=True)
         mx, my, mw, mh = TOP_MAP_RECT
         for sx, sy, sw, sh in SHELVES:
             rx, ry = mx + sx / WORLD_W * mw, my + sy / WORLD_H * mh
@@ -105,7 +108,7 @@ class MarketHUD:
                 gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
                 rounded((gx - 4, gy - 4, 8, 8), (173, 70, 141), 2)
 
-        art.text('장보기 목록', VIEW_W + 210, 359, 35, ink, center=True)
+        art.text('장보기 목록', VIEW_W + 210, 265, 35, ink, center=True)
         lx, ly, lw, lh = TOP_LIST_RECT
         rows = list(state.required.items())
         row_h = lh / max(5, len(rows))
@@ -119,7 +122,7 @@ class MarketHUD:
                 art.text('✓', lx + 14, cy, 25, green, center=True)
             art.draw('week4/topview/icons/' + product.icon,
                      (lx + 40, cy - 19, 39, 39), trim=True)
-            art.lines(product.name, lx + 191, cy, 207, 26, ink)
+            art.lines(product.name, lx + 191, cy, 207, 28, ink)
             art.text(f'{state.inventory.get(pid, 0)}/{count}',
                      lx + lw - 30, cy, 25, green if complete else ink, center=True)
             if index < len(rows) - 1:
@@ -140,9 +143,6 @@ class MarketHUD:
         art.text(f'{len(state.inventory)}종' + (' · 휠' if len(state.inventory) > 6 else ''),
                  VIEW_W + 365, 752, 17, ink, center=True)
 
-        rounded((16, SCREEN_H - 43, 380, 31), (42, 70, 46), 10)
-        art.text('WASD 이동   Shift 달리기   E 매대   Space 떡',
-                 206, SCREEN_H - 27, 17, cream, center=True)
 
     def draw(self, art, state, actor, dokkaebi=()):
         box((VIEW_W, 0, 420, SCREEN_H), BACKGROUND)
