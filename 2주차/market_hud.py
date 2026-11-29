@@ -7,7 +7,9 @@ from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
 MAP_RECT = (VIEW_W + 12, 12, 396, 280)
 LIST_RECT = (VIEW_W + 12, 322, 396, 280)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
-TOP_CART_RECT = (VIEW_W + 12, 632, 396, 280)
+TOP_MAP_RECT = (VIEW_W + 6, 12, 408, 250)
+TOP_LIST_RECT = (VIEW_W + 6, 274, 408, 380)
+TOP_CART_RECT = (VIEW_W + 6, 664, 408, 260)
 
 
 def cart_cell(index):
@@ -47,8 +49,8 @@ class MarketHUD:
     def top_slots(self, state):
         ids = list(state.inventory)
         self.offset = max(0, min(self.offset, max(0, ((len(ids) - 1) // 3 - 1) * 3)))
-        return [((TOP_CART_RECT[0] + 25 + index % 3 * 114,
-                  TOP_CART_RECT[1] + 78 + index // 3 * 76, 108, 68), pid)
+        return [((TOP_CART_RECT[0] + 26 + index % 3 * 118,
+                  TOP_CART_RECT[1] + 72 + index // 3 * 70, 111, 63), pid)
                 for index, pid in enumerate(ids[self.offset:self.offset + 6])]
 
     def top_click(self, x, y, state):
@@ -79,9 +81,9 @@ class MarketHUD:
                      (270 + index * 53, 34, 47, 44), trim=True)
         art.text(f'x{tteok}', 528, 56, 29, cream, center=True)
 
-        mx, my, mw, mh = MAP_RECT
-        art.draw('week4/topview/ui/map_concept_1', MAP_RECT, trim=True, fit=False)
-        ax, ay, aw, ah = mx + 34, my + 76, mw - 68, 148
+        mx, my, mw, mh = TOP_MAP_RECT
+        art.draw('week4/topview/ui/map_concept_1', TOP_MAP_RECT, trim=True, fit=False)
+        ax, ay, aw, ah = mx + 34, my + 68, mw - 68, 132
         for sx, sy, sw, sh in SHELVES:
             rx, ry = ax + sx / WORLD_W * aw, ay + sy / WORLD_H * ah
             rw, rh = max(8, sw / WORLD_W * aw), sh / WORLD_H * ah
@@ -95,12 +97,12 @@ class MarketHUD:
                 gx, gy = ax + enemy.x / WORLD_W * aw, ay + enemy.y / WORLD_H * ah
                 rounded((gx - 4, gy - 4, 8, 8), (198, 108, 166), 2)
 
-        lx, ly, lw, lh = LIST_RECT
+        lx, ly, lw, lh = TOP_LIST_RECT
         art.draw('week4/topview/ui/shopping_concept_1_five_rows',
-                 LIST_RECT, trim=True, fit=False)
+                 TOP_LIST_RECT, trim=True, fit=False)
         for index, (pid, count) in enumerate(state.required.items()):
             product = PRODUCTS[pid]
-            cy = ly + 87 + index * 36
+            cy = ly + 120 + index * 48
             complete = state.inventory.get(pid, 0) >= count
             if complete:
                 art.text('✓', lx + 50, cy, 22, green, center=True)
@@ -124,7 +126,7 @@ class MarketHUD:
         footer = f'상품 {len(state.inventory)}종'
         if len(state.inventory) > 6:
             footer += '  ·  휠로 보기'
-        art.text(footer, ix + iw / 2, iy + 256, 18, ink, center=True)
+        art.text(footer, ix + iw / 2, iy + 236, 18, ink, center=True)
 
         rounded((16, SCREEN_H - 43, 380, 31), green, 10)
         art.text('WASD 이동   Shift 달리기   E 매대   Space 떡',
