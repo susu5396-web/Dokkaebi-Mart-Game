@@ -15,16 +15,14 @@ def top_camera(actor):
 
 
 def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1):
-    # 바닥을 먼저 깔고, 오른쪽 UI는 HUD가 불투명한 패널로 덮는다.
+    # 아래 안내 영역까지 월드 좌표의 바닥을 이어 그린다.
     tile = 400
-    for y in range(0, SCREEN_H + tile, tile):
-        for x in range(0, SCREEN_W + tile, tile):
-            art.draw('week4/topview/checker_floor_new', (x, y, tile, tile))
     cx, cy = top_camera(actor)
-    clip((0, 0, VIEW_W, TOP_WORLD_H))
-    for y in range(int(cy // tile) * tile, int(cy + TOP_WORLD_H) + tile, tile):
+    clip((0, 0, VIEW_W, SCREEN_H))
+    for y in range(int(cy // tile) * tile, int(cy + SCREEN_H) + tile, tile):
         for x in range(int(cx // tile) * tile, int(cx + VIEW_W) + tile, tile):
             art.draw('week4/topview/checker_floor_new', (x - cx, y - cy, tile, tile))
+    clip((0, 0, VIEW_W, TOP_WORLD_H))
     for index, (dx, dy, dw, dh) in enumerate(dokkaebi_dens(stage)):
         art.draw("week4/topview/dokkaebi_den", (dx - cx, dy - cy, dw, dh), trim=True)
         label_y = dy + dh + 20 if index == 0 else dy - 20
