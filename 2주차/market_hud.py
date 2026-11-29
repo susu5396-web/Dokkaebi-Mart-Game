@@ -73,11 +73,11 @@ class MarketHUD:
         # Draw the green frame over the shared rail so its edge reaches the viewport boundary.
         art.draw('week4/topview/ui/connected_sidebar_blank',
                  (VIEW_W - 30, 0, SCREEN_W - VIEW_W + 30, SCREEN_H), fit=False)
-        # Tuck the sign into the top-left wood frame without changing its colors.
-        art.draw('week4/topview/ui/status_sign_no_rope',
-                 (0, 39, 510, 90), trim=True)
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
+        # Keep the status sign in front of the frame so its contents stay visible.
+        art.draw('week4/topview/ui/status_sign_no_rope',
+                 (0, 39, 510, 90), trim=True)
 
         art.draw('week4/topview/ui/status_clock_clear', (73, 61, 44, 44), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
