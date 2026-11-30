@@ -16,6 +16,7 @@ from settings import (
 from session import Session
 from ui import NicknameUI, inside, load_ui_image, FIELD, CONFIRM, BACK
 from lobby import LobbyUI
+from title_scene import TitleScene
 from market import Market
 from market_preparation import Preparation
 from market_art import SCREEN_W, SCREEN_H
@@ -37,8 +38,7 @@ def collect_events():
 
 class Game:
     def __init__(self, development_mode=DEVELOPMENT_MODE, animate_transitions=True):
-        self.background = load_ui_image(START_ASSET_DIR / "start-wide.png")
-        self.start_button = load_ui_image(START_ASSET_DIR / "start_button.png")
+        self.title_scene = TitleScene()
         self.name_background = load_ui_image(Path(__file__).resolve().parent / '2주차/assets/ui/nickname_background.png')
         self.session = Session()
         self.nickname_ui = NicknameUI()
@@ -193,6 +193,8 @@ class Game:
             self.apply_transition()
 
     def update(self, dt):
+        if self.scene == 'title':
+            self.title_scene.update(dt)
         if self.fade_phase is not None:
             self.fade_time += dt
             if self.fade_phase == 'out' and self.fade_time >= FADE_OUT:
@@ -228,9 +230,7 @@ class Game:
         pico2d.SDL_SetRenderDrawColor(renderer, 239, 242, 225, 255)
         pico2d.SDL_RenderClear(renderer)
         if self.scene == "title":
-            self.background.draw(WINDOW_W / 2, HEIGHT - WINDOW_H / 2, WINDOW_W, WINDOW_H)
-            self.start_button.draw(BUTTON_X + MENU_X, BUTTON_Y - MENU_Y,
-                                   round(BUTTON_WIDTH * self.scale), round(BUTTON_HEIGHT * self.scale))
+            self.title_scene.draw(WINDOW_W, WINDOW_H, MENU_X, MENU_Y, self.scale)
         elif self.scene == "nickname":
             self.name_background.draw(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT)
             self.nickname_ui.draw(*self.mouse)
