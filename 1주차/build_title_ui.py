@@ -15,6 +15,13 @@ def centered(draw, xy, value, font, fill, stroke_width=0, stroke_fill=None):
               stroke_width=stroke_width, stroke_fill=stroke_fill)
 
 
+def rounded_title(draw, xy, value, font, weight=3):
+    color = (68, 34, 18, 255)
+    centered(draw, xy, value, font, color, 8, (255, 232, 186, 255))
+    if weight:
+        centered(draw, xy, value, font, color, weight, color)
+
+
 title = Image.new('RGBA', (980, 300), (0, 0, 0, 0))
 d = ImageDraw.Draw(title)
 hanja = ImageFont.truetype(str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / 'malgunbd.ttf'), 160)
@@ -24,12 +31,12 @@ hanja_width = d.textlength('魑', font=hanja)
 hangul_width = d.textlength('마트', font=rounded)
 gap = 4
 left = 490 - (hanja_width + gap + hangul_width) / 2
-centered(d, (left + hanja_width / 2, 111), '魑', hanja, (68, 34, 18, 255),
-         7, (255, 232, 186, 255))
-centered(d, (left + hanja_width + gap + hangul_width / 2, 111), '마트',
-         rounded, (68, 34, 18, 255), 7, (255, 232, 186, 255))
+rounded_title(d, (left + hanja_width / 2, 111), '魑', hanja, weight=0)
+rounded_title(d, (left + hanja_width + gap + hangul_width / 2, 111), '마트', rounded)
 centered(d, (490, 243), '도깨비의 장보기 소동', subtitle,
          (80, 43, 23, 255), 3, (255, 236, 199, 255))
+# Downsample with Lanczos once so SDL can draw the logo at its native size.
+title = title.resize((520, 160), Image.Resampling.LANCZOS)
 title.save(OUT / 'start-title.png', optimize=True)
 
 button = Image.new('RGBA', (760, 230), (0, 0, 0, 0))
