@@ -14,7 +14,7 @@ class PreparationTests(unittest.TestCase):
                 self.assertTrue(game.stop())
                 game.update(FEEDBACK_SECONDS)
             self.assertTrue(game.done)
-            self.assertEqual(game.reward, min(5, successes + 1))
+            self.assertEqual(game.reward, successes)
             self.assertFalse(game.stop())
             self.assertEqual(len(game.results), 5)
 
@@ -62,14 +62,14 @@ class PreparationTests(unittest.TestCase):
         game.handle(event)
         self.assertEqual(len(game.results), 2)
 
-    def test_supply_supports_one_through_five_and_zero_floor(self):
-        for count in range(1, 6):
+    def test_supply_supports_zero_through_five_and_zero_floor(self):
+        for count in range(6):
             supply = TteokSupply(count)
             for expected in range(count - 1, -1, -1):
                 self.assertTrue(supply.spend())
                 self.assertEqual(supply.remaining, expected)
             self.assertFalse(supply.spend())
             self.assertEqual(supply.remaining, 0)
-        for invalid in (0, 6, -1, True):
+        for invalid in (6, -1, True):
             with self.assertRaises(ValueError):
                 TteokSupply(invalid)

@@ -473,7 +473,7 @@ class SceneTests(unittest.TestCase):
         game.apply_transition()
         game.request_scene('preparation')
         game.apply_transition()
-        self.assertEqual(game.preparation.reward, 1)
+        self.assertEqual(game.preparation.reward, 0)
         self.assertFalse(game.preparation.results)
         self.key(self.p.SDLK_ESCAPE)
         self.assertEqual(game.scene, 'lobby')

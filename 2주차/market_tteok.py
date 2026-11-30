@@ -18,8 +18,8 @@ class DroppedTteok:
 class TteokSupply:
     """미니게임 보상으로 정해지는 퇴치 횟수. 명중했을 때만 소모한다."""
     def __init__(self, count=1):
-        if type(count) is not int or not 1 <= count <= 5:
-            raise ValueError('바람떡 초기 수량은 1~5개여야 합니다.')
+        if type(count) is not int or not 0 <= count <= 5:
+            raise ValueError('바람떡 초기 수량은 0~5개여야 합니다.')
         self.remaining = count
 
     def spend(self):

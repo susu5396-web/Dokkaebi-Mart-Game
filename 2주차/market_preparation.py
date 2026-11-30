@@ -26,7 +26,7 @@ class Preparation:
 
     @property
     def reward(self):
-        return min(5, 1 + self.successes)
+        return self.successes
 
     @property
     def done(self):

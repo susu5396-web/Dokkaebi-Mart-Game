@@ -75,37 +75,33 @@ class MarketHUD:
                  (VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), fit=False)
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
-        # 기존 시계와 바람떡 이미지를 중앙의 한 장식 안에 모은다.
-        sign_x = (VIEW_W - 810) / 2
+        # 오른쪽 사이드바를 제외한 플레이 영역의 가로 중앙에 배치한다.
+        sign_w = 810
+        sign_x = (VIEW_W - sign_w) / 2
         sign_y = 26
-        art.draw('week4/topview/ui/status_sign_no_rope',
-                 (sign_x, sign_y, 810, 88), trim=True, fit=False)
+        art.draw('week4/topview/ui/status_sign_gradient',
+                 (sign_x, sign_y, sign_w, 88), trim=True, fit=False)
 
-        art.draw('week4/topview/ui/status_clock_clear', (sign_x + 37, sign_y + 18, 50, 50), trim=True)
+        art.draw('week4/topview/ui/status_clock_clear', (sign_x + 34, sign_y + 18, 48, 50), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', sign_x + 155, sign_y + 46, 29,
+        art.text('남은 시간', sign_x + 132, sign_y + 28, 16, (120, 85, 48), center=True)
+        art.text(f'{minutes:02d}:{seconds:02d}', sign_x + 132, sign_y + 53, 29,
                  (175, 45, 39) if state.remaining < 60 else ink, center=True)
-        rounded((sign_x + 221, sign_y + 28, 255, 36), wood, 18)
-        rounded((sign_x + 225, sign_y + 32, 247, 28), (52, 43, 27), 14)
-        fill = round(239 * max(0, min(1, state.remaining / state.time_limit)))
+        rounded((sign_x + 207, sign_y + 34, 250, 26), wood, 13)
+        rounded((sign_x + 210, sign_y + 37, 244, 20), (58, 67, 35), 10)
+        fill = round(238 * max(0, min(1, state.remaining / state.time_limit)))
         if fill:
-            rounded((sign_x + 229, sign_y + 36, fill, 20),
-                    (177, 60, 44) if state.remaining < 60 else (130, 195, 48), 10)
-        colors = ('white', 'green', 'pink', 'white', 'green')
-        # 준비 게임의 다섯 결과를 각각 표시한다. 기본 지급 1개는 숫자로 함께 안내한다.
-        earned = list(preparation_results) if preparation_results else [True]
-        spent = max(0, 1 + sum(preparation_results) - tteok) if preparation_results else 1 - min(1, tteok)
-        for index in range(5):
-            x = sign_x + 520 + index * 48
-            if index < len(earned) and earned[index] and index >= spent:
-                art.draw('week4/topview/items/baram_tteok_' + colors[index],
-                         (x, sign_y + 24, 37, 40), trim=True)
-            elif index < len(earned) and not earned[index]:
-                art.text('X', x + 18, sign_y + 44, 30, (175, 54, 42), center=True)
-            else:
-                rounded((x + 4, sign_y + 27, 30, 34), (189, 166, 126), 13)
-        if preparation_results:
-            art.text(f'{tteok}개', sign_x + 766, sign_y + 77, 16, cream, center=True)
+            rounded((sign_x + 213, sign_y + 40, fill, 14),
+                    (177, 60, 44) if state.remaining < 60 else (167, 188, 86), 7)
+            rounded((sign_x + 216, sign_y + 41, max(0, fill - 6), 4),
+                    (219, 173, 134) if state.remaining < 60 else (205, 218, 133), 2)
+        colors = ('white', 'pink', 'green', 'white', 'pink')
+        icon_count = max(0, min(5, tteok))
+        icon_step = 44
+        icon_x = sign_x + 630 - (icon_count - 1) * icon_step / 2
+        for index in range(icon_count):
+            art.draw('week4/topview/items/baram_tteok_' + colors[index],
+                     (icon_x + index * icon_step - 19, sign_y + 31, 38, 34), trim=True)
 
         def title(label, y):
             art.draw('week4/topview/ui/panel_title',
