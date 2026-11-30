@@ -17,18 +17,28 @@ class TitleScene:
     def update(self, dt):
         self.time += min(dt, 0.05)
 
+    def draw_bouncing_dokkaebi(self, x, y, width, height, phase):
+        bounce = abs(sin(self.time * 3.8 + phase))
+        landing = 1 - bounce
+        self.dokkaebi.rotate_draw(
+            radians(2.5) * sin(self.time * 3.8 + phase),
+            x, y + 15 * bounce,
+            round(width * (1 + 0.045 * landing)),
+            round(height * (1 - 0.06 * landing)),
+        )
+
     def draw(self, window_w, window_h, menu_x, menu_y, hover_scale):
         # Pico2D keeps the original 600-pixel coordinate height after resizing.
         self.background.draw(window_w / 2, HEIGHT - window_h / 2, window_w, window_h)
 
         t = self.time
         self.logo.rotate_draw(radians(1.15) * sin(t * 2.0),
-                              284, 455 + 2 * sin(t * 1.35), 520, 160)
-        self.dokkaebi.rotate_draw(radians(2.0) * sin(t * 2.4),
-                                  225, 294 + 5 * sin(t * 2.6), 123, 112)
-        self.dokkaebi.rotate_draw(radians(2.5) * sin(t * 2.0 + 1.3),
-                                  351, 232 + 7 * sin(t * 2.1 + 1.1), 153, 139)
-        self.hero.draw(624, 290 + 3 * sin(t * 2.3), 435, 420)
+                              284, 455, 520, 160)
+        self.draw_bouncing_dokkaebi(225, 294, 123, 112, 0.0)
+        self.draw_bouncing_dokkaebi(351, 232, 153, 139, 1.3)
+        sway = sin(t * 3.2)
+        self.hero.rotate_draw(radians(2.5) * sway,
+                              624 + 10 * sway, 290, 435, 420)
 
         self.button.draw(BUTTON_X + menu_x, BUTTON_Y - menu_y,
                          round(BUTTON_WIDTH * hover_scale),

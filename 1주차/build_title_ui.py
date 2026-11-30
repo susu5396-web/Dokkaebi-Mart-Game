@@ -17,10 +17,17 @@ def centered(draw, xy, value, font, fill, stroke_width=0, stroke_fill=None):
 
 title = Image.new('RGBA', (980, 300), (0, 0, 0, 0))
 d = ImageDraw.Draw(title)
-brand = ImageFont.truetype(str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / 'malgunbd.ttf'), 163)
+hanja = ImageFont.truetype(str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / 'malgunbd.ttf'), 160)
+rounded = ImageFont.truetype(str(FONT), 177)
 subtitle = ImageFont.truetype(str(FONT), 55)
-centered(d, (490, 111), '魑마트', brand, (68, 34, 18, 255),
+hanja_width = d.textlength('魑', font=hanja)
+hangul_width = d.textlength('마트', font=rounded)
+gap = 4
+left = 490 - (hanja_width + gap + hangul_width) / 2
+centered(d, (left + hanja_width / 2, 111), '魑', hanja, (68, 34, 18, 255),
          7, (255, 232, 186, 255))
+centered(d, (left + hanja_width + gap + hangul_width / 2, 111), '마트',
+         rounded, (68, 34, 18, 255), 7, (255, 232, 186, 255))
 centered(d, (490, 243), '도깨비의 장보기 소동', subtitle,
          (80, 43, 23, 255), 3, (255, 236, 199, 255))
 title.save(OUT / 'start-title.png', optimize=True)
