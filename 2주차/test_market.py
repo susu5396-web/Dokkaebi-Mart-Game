@@ -453,16 +453,19 @@ class SceneTests(unittest.TestCase):
         before = game.market.state.remaining
         game.update(5)
         self.assertEqual(game.market.state.remaining, before)
-        for _ in range(4):
-            game.preparation.phase = .5
+        for attempt in range(5):
+            game.preparation.phase = game.preparation.target_center
             self.key(self.p.SDLK_SPACE, up=True)
             self.key(self.p.SDLK_SPACE)
-            game.update(1)
+            if attempt < 4:
+                game.update(1)
         self.assertEqual(game.preparation.reward, 5)
         game.draw()
-        self.key(self.p.SDLK_RETURN)
+        game.update(1)
+        game.apply_transition()
         self.assertEqual(game.scene, 'stage')
         self.assertEqual(game.market.tteok.remaining, 5)
+        self.assertEqual(game.market.preparation_results, (True,) * 5)
         self.assertEqual(game.market.state.remaining, 240)
         self.assertIsNone(game.preparation)
         game.draw()

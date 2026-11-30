@@ -8,7 +8,7 @@ MAP_RECT = (VIEW_W + 12, 12, 396, 280)
 LIST_RECT = (VIEW_W + 12, 322, 396, 280)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
 TOP_MAP_RECT = (VIEW_W + 80, 113, 260, 105)
-TOP_LIST_RECT = (VIEW_W + 33, 307, 354, 283)
+TOP_LIST_RECT = (VIEW_W + 33, 307, 354, 250)
 TOP_CART_RECT = (VIEW_W + 27, 692, 366, 205)
 
 
@@ -71,9 +71,8 @@ class MarketHUD:
         green = (47, 91, 59)
         box((VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), (243, 221, 181))
         # Draw the green frame over the shared rail so its edge reaches the viewport boundary.
-        art.draw('week4/topview/ui/connected_sidebar_blank',
-                 (VIEW_W - 25, 0, SCREEN_W - VIEW_W + 25, SCREEN_H),
-                 trim=True, fit=False)
+        art.draw('week4/topview/ui/parchment_sidebar',
+                 (VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), fit=False)
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
         # 기존 시계와 바람떡 이미지를 중앙의 한 장식 안에 모은다.
@@ -108,21 +107,11 @@ class MarketHUD:
         if preparation_results:
             art.text(f'{tteok}개', sign_x + 766, sign_y + 77, 16, cream, center=True)
 
-        def parchment(rect):
-            x, y, w, h = rect
-            rounded((x, y, w, h), (173, 105, 43), 15)
-            rounded((x + 4, y + 4, w - 8, h - 8), (255, 237, 195), 12)
-            rounded((x + 10, y + 10, w - 20, h - 20), (255, 246, 220), 9)
-            for px, py in ((x + 18, y + 18), (x + w - 18, y + 18),
-                           (x + 18, y + h - 18), (x + w - 18, y + h - 18)):
-                rounded((px - 3, py - 3, 6, 6), (219, 157, 81), 3)
-
         def title(label, y):
             rounded((VIEW_W + 105, y, 210, 45), (152, 87, 33), 19)
             rounded((VIEW_W + 109, y + 4, 202, 37), (255, 246, 220), 16)
             art.text(label, VIEW_W + 210, y + 23, 30, ink, center=True)
 
-        parchment((VIEW_W + 10, 17, 400, 219))
         title('지도', 28)
         mx, my, mw, mh = TOP_MAP_RECT
         rounded((mx - 12, my - 15, mw + 24, mh + 30), (166, 108, 53), 10)
@@ -140,7 +129,6 @@ class MarketHUD:
                 gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
                 rounded((gx - 4, gy - 4, 8, 8), (173, 70, 141), 2)
 
-        parchment((VIEW_W + 10, 246, 400, 378))
         title('장보기 목록', 257)
         lx, ly, lw, lh = TOP_LIST_RECT
         rows = list(state.required.items())
@@ -161,7 +149,6 @@ class MarketHUD:
             if index < len(rows) - 1:
                 box((lx, ly + (index + 1) * row_h - 1, lw, 1), (219, 171, 106))
 
-        parchment((VIEW_W + 10, 633, 400, 310))
         title('인벤토리', 644)
         for index in range(8):
             sx = TOP_CART_RECT[0] + index % 4 * 91
