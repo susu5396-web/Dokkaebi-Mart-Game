@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from catalog import PRODUCTS
 from market_state import MarketState
-from market_world import Actor, SHELVES, SECTION_HEIGHT, can_stand
+from market_world import Actor, SHELVES, SECTION_HEIGHT, CHECKOUT, CHECKOUT_RANGE, can_stand
 
 
 class RulesTests(unittest.TestCase):
@@ -95,7 +95,11 @@ class RulesTests(unittest.TestCase):
         self.assertFalse(Actor().at_checkout())
         self.assertFalse(Actor(x=100, y=2100).at_checkout())
         self.assertFalse(Actor(x=350, y=2100).at_checkout())
-        self.assertTrue(Actor(x=350, y=2400).at_checkout())
+        x, y, w, h = CHECKOUT
+        self.assertTrue(Actor(x=x + w + 45, y=y + h / 2).at_checkout())
+        self.assertFalse(Actor(x=x + w + CHECKOUT_RANGE + 1, y=y + h / 2).at_checkout())
+        self.assertFalse(can_stand(x + w / 2, y + h / 2))
+        self.assertTrue(can_stand(x + w + 45, y + h / 2))
         self.assertFalse(Actor(x=450, y=2400).at_checkout())
 
     def test_timer_warning_boundary(self):
@@ -141,7 +145,7 @@ class SceneTests(unittest.TestCase):
         market.actor.x, market.actor.y = 100, 2100
         market.update(.01)
         self.assertIsNone(market.state.outcome)
-        market.actor.x, market.actor.y = 350, 2400
+        market.actor.x, market.actor.y = CHECKOUT[0] + CHECKOUT[2] + 45, CHECKOUT[1] + CHECKOUT[3] / 2
         market.update(.01)
         self.assertEqual(market.state.outcome, 'success')
         result = game.session.records.best(1, '기록테스트')
@@ -159,7 +163,7 @@ class SceneTests(unittest.TestCase):
         game.request_scene('stage')
         game.apply_transition()
         market.state.inventory = dict(market.state.required)
-        market.actor.x, market.actor.y = 350, 2400
+        market.actor.x, market.actor.y = CHECKOUT[0] + CHECKOUT[2] + 45, CHECKOUT[1] + CHECKOUT[3] / 2
         market.update(.01)
         self.assertEqual(game.session.records.best(2, '기록테스트')['grade'], 'S')
         game.draw()

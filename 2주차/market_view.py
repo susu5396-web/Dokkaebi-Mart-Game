@@ -2,7 +2,7 @@
 from ui_theme import paper, rounded, PAPER, MINT, TEAL, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
 from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
-from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, dokkaebi_dens, CHECKOUT_RANGE
+from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, dokkaebi_dens
 
 TOP_WORLD_H = 845
 
@@ -40,9 +40,7 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
             art.text(CATEGORIES[category], x + w / 2 - cx, label_y - cy, 21,
                      (86, 62, 45), center=True)
     x, y, w, h = CHECKOUT
-    rounded((x - cx - CHECKOUT_RANGE, y - cy - CHECKOUT_RANGE,
-             w + CHECKOUT_RANGE * 2, h + CHECKOUT_RANGE * 2), (235, 217, 168), 18)
-    art.draw('week4/topview/checkout', (x - cx, y - cy, w, h), trim=True)
+    art.draw('week4/topview/checkout_flower', (x - cx, y - cy, w, h), trim=True, fit=False)
     art.text('계산대', x + w / 2 - cx, y + h + 24 - cy, 20, (86, 62, 45), center=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
@@ -61,6 +59,8 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         rounded((VIEW_W / 2 - 160, TOP_WORLD_H - 65, 320, 38), (255, 242, 211), 14)
         art.text(f'E  {CATEGORIES[nearby[0]]}', VIEW_W / 2, TOP_WORLD_H - 46, 21, center=True)
     clip()
+    # 하단 울타리는 월드 장애물이 아닌 화면 테두리 장식이다.
+    art.draw('week4/topview/ui/flower_fence', (0, 835, VIEW_W, 115), trim=True, fit=False)
 
 
 def product_slots():
