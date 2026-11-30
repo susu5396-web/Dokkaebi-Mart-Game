@@ -5,6 +5,9 @@ from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, dokkaebi_dens
 
 TOP_WORLD_H = 845
+FENCE_OFFSET = 37
+FENCE_HEIGHT = 115
+FENCE_BOTTOM_MARGIN = 10
 CATEGORY_SIGN_ICONS = ('milk', 'salt_bread', 'drink', 'ramen_packet', 'snack_bag')
 
 
@@ -32,8 +35,10 @@ def draw_category_sign(art, category, center_x, center_y):
 def top_camera(actor):
     """탑뷰 UI 밖에 플레이어가 남도록 월드를 여유 있게 따라간다."""
     edge = 150
+    fence_bottom = CHECKOUT[1] + CHECKOUT[3] + FENCE_OFFSET + FENCE_HEIGHT
+    bottom_limit = fence_bottom + FENCE_BOTTOM_MARGIN - SCREEN_H
     return (max(-edge, min(WORLD_W - VIEW_W + edge, actor.x - VIEW_W / 2)),
-            max(-edge, min(WORLD_H - TOP_WORLD_H + edge, actor.y - TOP_WORLD_H / 2)))
+            max(-edge, min(bottom_limit, actor.y - TOP_WORLD_H / 2)))
 
 
 def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message="", stage=1):
@@ -73,17 +78,21 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         if label:
             art.text(label, enemy.x - cx, enemy.y - cy - 82, 21, (180, 48, 39), center=True)
     if message:
-        rounded((SCREEN_W / 2 - 255, 182, 510, 48), (255, 242, 211), 16)
-        art.text(message, SCREEN_W / 2, 206, 22, center=True, max_width=480)
+        box((SCREEN_W / 2 - 255, 182, 510, 48), (255, 250, 236))
+        art.text(message, SCREEN_W / 2, 206, 24, (35, 43, 31), center=True, max_width=480)
     nearby = actor.nearby()
     if nearby:
-        rounded((VIEW_W / 2 - 160, TOP_WORLD_H - 65, 320, 38), (255, 242, 211), 14)
-        art.text(f'E  {CATEGORIES[nearby[0]]}', VIEW_W / 2, TOP_WORLD_H - 46, 21, center=True)
+        box((VIEW_W / 2 - 176, TOP_WORLD_H - 72, 352, 48), (255, 250, 236))
+        box((VIEW_W / 2 - 166, TOP_WORLD_H - 63, 38, 30), (63, 77, 52))
+        art.text('E', VIEW_W / 2 - 147, TOP_WORLD_H - 48, 22,
+                 (255, 255, 255), center=True)
+        art.text(CATEGORIES[nearby[0]], VIEW_W / 2 + 20,
+                 TOP_WORLD_H - 48, 23, (35, 43, 31), center=True)
     clip()
     # 하단 울타리는 월드 장애물이 아닌 화면 테두리 장식이다.
-    fence_y = CHECKOUT[1] + CHECKOUT[3] + 37
+    fence_y = CHECKOUT[1] + CHECKOUT[3] + FENCE_OFFSET
     art.draw('week4/topview/ui/flower_fence',
-             (0, fence_y - cy, VIEW_W, 115), trim=True, fit=False)
+             (0, fence_y - cy, VIEW_W, FENCE_HEIGHT), trim=True, fit=False)
 
 
 def product_slots():

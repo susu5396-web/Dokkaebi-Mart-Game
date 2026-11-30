@@ -118,10 +118,10 @@ class Art:
     def font(self, size, bold=False, regular=False):
         key = size, bold, regular
         if key not in self.fonts:
-            path = ROOT.parent / 'assets/fonts/Jua-Regular.ttf'
-            regular_path = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts/malgun.ttf'
-            if regular and regular_path.exists():
-                path = regular_path
+            font_dir = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts'
+            path = font_dir / ('malgun.ttf' if regular else 'malgunbd.ttf')
+            if not path.exists():
+                path = ROOT.parent / 'assets/fonts/Jua-Regular.ttf'
             self.fonts[key] = p.load_font(str(path), size)
         return self.fonts[key]
 
@@ -146,7 +146,7 @@ class Art:
         w, h = surface.contents.w / scale, surface.contents.h / scale
         p.SDL_FreeSurface(surface)
         try:
-            p.SDL_SetTextureScaleMode(texture, p.SDL_ScaleModeLinear)
+            p.SDL_SetTextureScaleMode(texture, p.SDL_ScaleModeNearest)
             dst = p.SDL_Rect(round(x), round(y - h / 2), round(w), round(h))
             p.SDL_RenderCopy(renderer(), texture, None, ctypes.byref(dst))
         finally:
