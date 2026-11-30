@@ -32,13 +32,13 @@ class TitleScene:
         self.background.draw(window_w / 2, HEIGHT - window_h / 2, window_w, window_h)
 
         t = self.time
-        self.logo.rotate_draw(radians(1.15) * sin(t * 2.0),
-                              284, 455, 520, 160)
+        self.logo.draw(284, 455, 520, 160)
         self.draw_bouncing_dokkaebi(225, 294, 123, 112, 0.0)
         self.draw_bouncing_dokkaebi(351, 232, 153, 139, 1.3)
-        sway = sin(t * 3.2)
-        self.hero.rotate_draw(radians(2.5) * sway,
-                              624 + 10 * sway, 290, 435, 420)
+        stride = sin(t * 7.0)
+        step = abs(stride)
+        self.hero.draw(624 + 3 * stride, 290 + 2 * step,
+                       435, round(420 * (1 + 0.008 * step)))
 
         self.button.draw(BUTTON_X + menu_x, BUTTON_Y - menu_y,
                          round(BUTTON_WIDTH * hover_scale),
