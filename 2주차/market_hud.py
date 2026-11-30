@@ -2,12 +2,12 @@
 from ui_theme import paper, rounded, MINT, TEAL, BORDER, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
 from market_art import box, VIEW_W, SCREEN_W, SCREEN_H
-from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
+from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, contains, CART_DEPOT
 
 MAP_RECT = (VIEW_W + 12, 12, 396, 280)
 LIST_RECT = (VIEW_W + 12, 322, 396, 280)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
-TOP_MAP_RECT = (VIEW_W + 80, 113, 260, 105)
+TOP_MAP_RECT = (VIEW_W + 80, 110, 260, 110)
 TOP_LIST_RECT = (VIEW_W + 33, 307, 354, 250)
 TOP_CART_RECT = (VIEW_W + 27, 692, 366, 205)
 
@@ -122,6 +122,11 @@ class MarketHUD:
             rounded((rx, ry, rw, rh), wood, 3)
             rounded((rx + 2, ry + 2, max(3, rw - 4), max(3, rh - 4)),
                     (187, 145, 99), 2)
+        cx, cy, cw, ch = CHECKOUT
+        checkout_x = mx + (cx + cw / 2) / WORLD_W * mw
+        checkout_y = my + (cy + ch / 2) / WORLD_H * mh
+        rounded((checkout_x - 7, checkout_y - 5, 14, 10), (105, 65, 32), 3)
+        rounded((checkout_x - 5, checkout_y - 3, 10, 6), (235, 176, 62), 2)
         px, py = mx + actor.x / WORLD_W * mw, my + actor.y / WORLD_H * mh
         rounded((px - 5, py - 5, 10, 10), (40, 105, 215), 3)
         for enemy in dokkaebi:
@@ -162,9 +167,6 @@ class MarketHUD:
                      (sx + 15, sy + 10, 54, 54), trim=True)
             art.text(f'x{state.inventory[pid]}', sx + 61, sy + 74,
                      18, ink, center=True)
-        rounded((VIEW_W + 342, 654, 61, 35), green, 14)
-        art.text(f'{len(state.inventory)}/8', VIEW_W + 372, 672, 20,
-                 (255, 246, 220), center=True)
 
 
     def draw(self, art, state, actor, dokkaebi=()):
