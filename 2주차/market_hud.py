@@ -75,33 +75,36 @@ class MarketHUD:
                  (VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), fit=False)
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
-        # 오른쪽 사이드바를 제외한 플레이 영역의 가로 중앙에 배치한다.
-        sign_w = 810
-        sign_x = (VIEW_W - sign_w) / 2
-        sign_y = 26
-        art.draw('week4/topview/ui/status_sign_gradient',
-                 (sign_x, sign_y, sign_w, 88), trim=True, fit=False)
-
-        art.draw('week4/topview/ui/status_clock_clear', (sign_x + 34, sign_y + 18, 48, 50), trim=True)
-        minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text('남은 시간', sign_x + 132, sign_y + 28, 16, (120, 85, 48), center=True)
-        art.text(f'{minutes:02d}:{seconds:02d}', sign_x + 132, sign_y + 53, 29,
-                 (175, 45, 39) if state.remaining < 60 else ink, center=True)
-        rounded((sign_x + 207, sign_y + 34, 250, 26), wood, 13)
-        rounded((sign_x + 210, sign_y + 37, 244, 20), (58, 67, 35), 10)
-        fill = round(238 * max(0, min(1, state.remaining / state.time_limit)))
+        # 천장 테두리 아래, 플레이 영역 중앙에 간결한 상태 표시줄을 배치한다.
+        sign_w, sign_h = 680, 60
+        sign_x, sign_y = (VIEW_W - sign_w) / 2, 58
+        rounded((sign_x, sign_y + 2, sign_w, sign_h), (67, 51, 29), 12)
+        rounded((sign_x, sign_y, sign_w, sign_h), (172, 112, 43), 12)
+        rounded((sign_x + 2, sign_y + 2, sign_w - 4, sign_h - 4), (246, 207, 126), 10)
+        rounded((sign_x + 4, sign_y + 4, sign_w - 8, sign_h - 8), (91, 119, 44), 8)
+        for offset in range(9, sign_w - 9, 3):
+            t = max(0, min(1, (offset - 115) / 305))
+            t = t * t * (3 - 2 * t)
+            shade = tuple(round(a * (1 - t) + b * t)
+                          for a, b in zip((252, 232, 194), (91, 119, 44)))
+            box((sign_x + offset, sign_y + 9, min(3, sign_w - 9 - offset), sign_h - 18), shade)
+        art.draw('week4/topview/ui/status_clock_clear',
+                 (sign_x + 23, sign_y + 8, 45, 45), trim=True)
+        rounded((sign_x + 87, sign_y + 17, 292, 27), (114, 73, 36), 13)
+        rounded((sign_x + 91, sign_y + 21, 284, 19), (57, 65, 35), 9)
+        fill = round(276 * max(0, min(1, state.remaining / state.time_limit)))
         if fill:
-            rounded((sign_x + 213, sign_y + 40, fill, 14),
-                    (177, 60, 44) if state.remaining < 60 else (167, 188, 86), 7)
-            rounded((sign_x + 216, sign_y + 41, max(0, fill - 6), 4),
-                    (219, 173, 134) if state.remaining < 60 else (205, 218, 133), 2)
+            rounded((sign_x + 95, sign_y + 24, fill, 13),
+                    (177, 60, 44) if state.remaining < 60 else (168, 191, 90), 7)
+            rounded((sign_x + 98, sign_y + 25, max(0, fill - 6), 4),
+                    (218, 171, 131) if state.remaining < 60 else (208, 219, 140), 2)
         colors = ('white', 'pink', 'green', 'white', 'pink')
         icon_count = max(0, min(5, tteok))
-        icon_step = 44
-        icon_x = sign_x + 630 - (icon_count - 1) * icon_step / 2
+        icon_step = 45
+        icon_x = sign_x + 526 - (icon_count - 1) * icon_step / 2
         for index in range(icon_count):
             art.draw('week4/topview/items/baram_tteok_' + colors[index],
-                     (icon_x + index * icon_step - 19, sign_y + 31, 38, 34), trim=True)
+                     (icon_x + index * icon_step - 23, sign_y + 11, 46, 40), trim=True)
 
         def title(label, y):
             art.draw('week4/topview/ui/panel_title',
