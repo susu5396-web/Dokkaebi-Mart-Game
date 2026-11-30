@@ -5,6 +5,28 @@ from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, dokkaebi_dens
 
 TOP_WORLD_H = 845
+CATEGORY_SIGN_ICONS = ('milk', 'salt_bread', 'drink', 'ramen_packet', 'snack_bag')
+
+
+def draw_category_sign(art, category, center_x, center_y):
+    """크림색 바닥 표지판에 대표 상품과 상품군 이름을 함께 표시한다."""
+    w, h = 248, 54
+    x, y = center_x - w / 2, center_y - h / 2
+    rounded((x, y + 4, w, h), (156, 104, 48), 27)
+    rounded((x, y, w, h), (155, 91, 35), 27)
+    rounded((x + 2, y + 2, w - 4, h - 4), (255, 215, 140), 25)
+    rounded((x + 5, y + 5, w - 10, h - 10), (255, 242, 207), 22)
+    # 양 끝의 작은 장식과 안쪽 테두리로 기존 매대의 따뜻한 색감을 잇는다.
+    for dot_x in (x + 18, x + w - 21):
+        rounded((dot_x, y + 12, 3, 3), (188, 123, 55), 1)
+    label = CATEGORIES[category]
+    icon_w, gap = 44, 12
+    text_w = len(label) * 30
+    start_x = center_x - (icon_w + gap + text_w) / 2
+    art.draw('week4/topview/list_icons/' + CATEGORY_SIGN_ICONS[category],
+             (start_x, y + 6, icon_w, h - 12), trim=True)
+    art.text(label, start_x + icon_w + gap + text_w / 2, center_y, 32,
+             (78, 43, 20), center=True)
 
 
 def top_camera(actor):
@@ -34,11 +56,8 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         for part in range(3):
             art.draw_shelf_sprite(category,
                      (x - cx, y + part * h / 3 - cy, w, h / 3))
-        for label_y in (y - 26, y + h + 28):
-            rounded((x - cx - 8, label_y - cy - 19, w + 16, 38), (143, 106, 68), 15)
-            rounded((x - cx - 5, label_y - cy - 16, w + 10, 32), (255, 239, 204), 12)
-            art.text(CATEGORIES[category], x + w / 2 - cx, label_y - cy, 21,
-                     (86, 62, 45), center=True)
+        for label_y in (y - 38, y + h + 40):
+            draw_category_sign(art, category, x + w / 2 - cx, label_y - cy)
     x, y, w, h = CHECKOUT
     art.draw('week4/topview/checkout_flower',
              (x - cx - w * .075, y - cy - h * .075, w * 1.15, h * 1.15),
