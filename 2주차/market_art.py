@@ -1,6 +1,5 @@
 """장보기 전용 좌상단 좌표 렌더링과 에셋 캐시."""
 import ctypes
-import os
 from pathlib import Path
 import pico2d as p
 from PIL import Image
@@ -12,6 +11,20 @@ WEEK4_ASSETS = ROOT.parent / '4주차' / 'assets'
 SCREEN_W, SCREEN_H = 1467, 960
 VIEW_W, VIEW_H = 1047, 890
 INK = (40, 61, 83)
+GAME_FONT = ROOT.parent / 'assets/fonts/Jua-Regular.ttf'
+
+
+def product_lines(value, width, measure):
+    """Keep product words intact; shrink a single long word instead of splitting it."""
+    words = value.split()
+    if len(words) < 2 or measure(value) <= width:
+        return (value,)
+    options = [(' '.join(words[:cut]), ' '.join(words[cut:]))
+               for cut in range(1, len(words))]
+    return min(options, key=lambda pair: (
+        max(measure(pair[0]), measure(pair[1])) > width,
+        max(measure(pair[0]), measure(pair[1])),
+        abs(measure(pair[0]) - measure(pair[1]))))
 
 
 def renderer():
@@ -118,12 +131,17 @@ class Art:
     def font(self, size, bold=False, regular=False):
         key = size, bold, regular
         if key not in self.fonts:
-            font_dir = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts'
-            path = font_dir / ('malgun.ttf' if regular else 'malgunbd.ttf')
-            if not path.exists():
-                path = ROOT.parent / 'assets/fonts/Jua-Regular.ttf'
-            self.fonts[key] = p.load_font(str(path), size)
+            self.fonts[key] = p.load_font(str(GAME_FONT), size)
         return self.fonts[key]
+
+    def text_width(self, value, size, bold=False, regular=False):
+        sx, sy = ctypes.c_float(), ctypes.c_float()
+        p.SDL_RenderGetScale(renderer(), ctypes.byref(sx), ctypes.byref(sy))
+        scale = max(.01, sy.value)
+        font = self.font(max(1, round(size * scale)), bold, regular)
+        w, h = ctypes.c_int(), ctypes.c_int()
+        p.TTF_SizeUTF8(font.font, value.encode('utf-8'), ctypes.byref(w), ctypes.byref(h))
+        return w.value / scale
 
     def text(self, value, x, y, size=18, color=INK, center=False, max_width=None, bold=False, regular=False):
         # 모든 글자를 실제 출력 크기로 래스터화해 논리 화면 축소에 따른 획 손실을 줄인다.
@@ -154,11 +172,10 @@ class Art:
         return
 
     def lines(self, value, x, y, width, size=16, color=INK, bold=False, regular=False):
-        # 한국어 긴 상품명은 단어 경계 없이도 두 줄로 읽을 수 있게 한다.
-        capacity = max(3, int(width / size))
-        if len(value) <= capacity:
-            self.text(value, x, y, size, color, True, width, bold, regular)
+        lines = product_lines(value, width,
+                              lambda part: self.text_width(part, size, bold, regular))
+        if len(lines) == 1:
+            self.text(lines[0], x, y, size, color, True, width, bold, regular)
         else:
-            middle = min(capacity, (len(value) + 1) // 2)
-            self.text(value[:middle], x, y - size * .5, size, color, True, width, bold, regular)
-            self.text(value[middle:], x, y + size * .6, size, color, True, width, bold, regular)
+            self.text(lines[0], x, y - size * .55, size, color, True, width, bold, regular)
+            self.text(lines[1], x, y + size * .55, size, color, True, width, bold, regular)

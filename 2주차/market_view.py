@@ -3,6 +3,7 @@ from ui_theme import paper, rounded, PAPER, MINT, TEAL, BACKGROUND
 from catalog import CATEGORIES, PRODUCTS
 from market_art import VIEW_W, VIEW_H, SCREEN_W, SCREEN_H, box, clip
 from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, dokkaebi_dens
+from shelf_layout import SHELF_RECT, product_slots
 
 TOP_WORLD_H = 845
 FENCE_OFFSET = 37
@@ -95,19 +96,14 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
              (0, fence_y - cy, VIEW_W, FENCE_HEIGHT), trim=True, fit=False)
 
 
-def product_slots():
-    spacing = (VIEW_W - 104) / 4
-    return [(52 + index * spacing, 300, spacing - 8, 390) for index in range(4)]
-
-
 def draw_shelf(art, state, category, section, message):
     clip((0, 0, VIEW_W, SCREEN_H))
     art.draw('environment/shelfview_background', (0, 0, VIEW_W, SCREEN_H), fit=False)
-    art.draw('environment/shelfview_shelf', (20, 268, VIEW_W - 40, 455), fit=False)
+    art.draw('week4/topview/ui/shelf_wood', SHELF_RECT, fit=False)
     for index, (x, y, w, h) in enumerate(product_slots()):
         product = PRODUCTS[state.layout[category][section][index]]
         art.draw('icons/' + product.icon, (x + 12, y + 24, w - 24, 270), trim=True)
-        paper((x, 622, w, 72))
+        art.draw('week4/topview/ui/shelf_nameplate', (x, 622, w, 72), fit=False)
         art.lines(product.name, x + w / 2, 656, w - 16, 27, bold=True)
     if message:
         art.text(message, VIEW_W / 2, 805, 22, (148, 98, 35), True, VIEW_W - 80)
