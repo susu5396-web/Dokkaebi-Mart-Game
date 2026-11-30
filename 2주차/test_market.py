@@ -530,7 +530,7 @@ class SceneTests(unittest.TestCase):
             market.state.add(product)
         from market_hud import TOP_CART_RECT
         market.hud.top_scroll(-1, TOP_CART_RECT[0] + 20, TOP_CART_RECT[1] + 20, market.state)
-        self.assertEqual(market.hud.offset, 3)
+        self.assertEqual(market.hud.offset, 4)
         game.draw()
         p.update_canvas()
         self.key(p.SDLK_ESCAPE)

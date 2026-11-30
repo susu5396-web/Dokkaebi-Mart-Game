@@ -114,7 +114,10 @@ class Preparation:
         art.draw('week4/topview/ui/preparation_pivot',
                  (713 * sx, 611 * sy, 104 * sx, 104 * sy), fit=False)
 
-        for index in range(self.successes):
+        for index, success in enumerate(self.results):
             x = DOT_X[index]
-            art.draw('week4/topview/ui/preparation_success_dot',
-                     ((x - 24) * sx, (DOT_Y - 24) * sy, 48 * sx, 48 * sy), fit=False)
+            if success:
+                art.draw('week4/topview/ui/preparation_success_dot',
+                         ((x - 24) * sx, (DOT_Y - 24) * sy, 48 * sx, 48 * sy), fit=False)
+            else:
+                art.text('X', x * sx, DOT_Y * sy, 39, (165, 57, 42), center=True)

@@ -7,9 +7,9 @@ from market_world import SHELVES, WORLD_W, WORLD_H, contains, CART_DEPOT
 MAP_RECT = (VIEW_W + 12, 12, 396, 280)
 LIST_RECT = (VIEW_W + 12, 322, 396, 280)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
-TOP_MAP_RECT = (VIEW_W + 44, 113, 332, 104)
-TOP_LIST_RECT = (VIEW_W + 28, 306, 364, 368)
-TOP_CART_RECT = (VIEW_W + 27, 778, 366, 153)
+TOP_MAP_RECT = (VIEW_W + 80, 113, 260, 105)
+TOP_LIST_RECT = (VIEW_W + 33, 307, 354, 283)
+TOP_CART_RECT = (VIEW_W + 27, 692, 366, 205)
 
 
 def cart_cell(index):
@@ -48,10 +48,10 @@ class MarketHUD:
 
     def top_slots(self, state):
         ids = list(state.inventory)
-        self.offset = max(0, min(self.offset, max(0, ((len(ids) - 1) // 3 - 1) * 3)))
-        return [((TOP_CART_RECT[0] + index % 3 * 120,
-                  TOP_CART_RECT[1] + index // 3 * 74, 112, 67), pid)
-                for index, pid in enumerate(ids[self.offset:self.offset + 6])]
+        self.offset = max(0, min(self.offset, max(0, ((len(ids) - 1) // 4 - 1) * 4)))
+        return [((TOP_CART_RECT[0] + index % 4 * 91,
+                  TOP_CART_RECT[1] + index // 4 * 101, 84, 92), pid)
+                for index, pid in enumerate(ids[self.offset:self.offset + 8])]
 
     def top_click(self, x, y, state):
         for rect, pid in self.top_slots(state):
@@ -62,10 +62,10 @@ class MarketHUD:
 
     def top_scroll(self, amount, x, y, state):
         if contains(TOP_CART_RECT, x, y):
-            self.offset = max(0, self.offset - amount * 3)
+            self.offset = max(0, self.offset - amount * 4)
             self.top_slots(state)
 
-    def draw_top(self, art, state, actor, dokkaebi, tteok):
+    def draw_top(self, art, state, actor, dokkaebi, tteok, preparation_results=()):
         """Compose separate transparent decorations with crisp live game information."""
         ink, wood, cream = (49, 34, 25), (110, 66, 34), (255, 246, 222)
         green = (47, 91, 59)
@@ -76,25 +76,57 @@ class MarketHUD:
                  trim=True, fit=False)
         art.draw('week4/topview/ui/market_green_border',
                  (0, 0, VIEW_W, SCREEN_H), fit=False)
-        # Keep the status sign in front of the frame so its contents stay visible.
-        sign_x = 5
-        sign_y = 33
+        # 기존 시계와 바람떡 이미지를 중앙의 한 장식 안에 모은다.
+        sign_x = (VIEW_W - 810) / 2
+        sign_y = 26
         art.draw('week4/topview/ui/status_sign_no_rope',
-                 (sign_x, sign_y, 495, 90), trim=True)
+                 (sign_x, sign_y, 810, 88), trim=True, fit=False)
 
-        art.draw('week4/topview/ui/status_clock_clear', (sign_x + 38, sign_y + 22, 44, 44), trim=True)
+        art.draw('week4/topview/ui/status_clock_clear', (sign_x + 37, sign_y + 18, 50, 50), trim=True)
         minutes, seconds = divmod(max(0, int(state.remaining)), 60)
-        art.text(f'{minutes:02d}:{seconds:02d}', sign_x + 169, sign_y + 44, 37,
+        art.text(f'{minutes:02d}:{seconds:02d}', sign_x + 155, sign_y + 46, 29,
                  (175, 45, 39) if state.remaining < 60 else ink, center=True)
+        rounded((sign_x + 221, sign_y + 28, 255, 36), wood, 18)
+        rounded((sign_x + 225, sign_y + 32, 247, 28), (52, 43, 27), 14)
+        fill = round(239 * max(0, min(1, state.remaining / state.time_limit)))
+        if fill:
+            rounded((sign_x + 229, sign_y + 36, fill, 20),
+                    (177, 60, 44) if state.remaining < 60 else (130, 195, 48), 10)
         colors = ('white', 'green', 'pink', 'white', 'green')
-        visible = min(tteok, len(colors))
-        cake_start = sign_x + 382 - (visible - 1) * 37 / 2 - 16
-        for index in range(visible):
-            art.draw('week4/topview/items/baram_tteok_' + colors[index],
-                     (cake_start + index * 37, sign_y + 27, 32, 35), trim=True)
+        # 준비 게임의 다섯 결과를 각각 표시한다. 기본 지급 1개는 숫자로 함께 안내한다.
+        earned = list(preparation_results) if preparation_results else [True]
+        spent = max(0, 1 + sum(preparation_results) - tteok) if preparation_results else 1 - min(1, tteok)
+        for index in range(5):
+            x = sign_x + 520 + index * 48
+            if index < len(earned) and earned[index] and index >= spent:
+                art.draw('week4/topview/items/baram_tteok_' + colors[index],
+                         (x, sign_y + 24, 37, 40), trim=True)
+            elif index < len(earned) and not earned[index]:
+                art.text('X', x + 18, sign_y + 44, 30, (175, 54, 42), center=True)
+            else:
+                rounded((x + 4, sign_y + 27, 30, 34), (189, 166, 126), 13)
+        if preparation_results:
+            art.text(f'{tteok}개', sign_x + 766, sign_y + 77, 16, cream, center=True)
 
-        art.text('지도', VIEW_W + 210, 76, 33, ink, center=True)
+        def parchment(rect):
+            x, y, w, h = rect
+            rounded((x, y, w, h), (173, 105, 43), 15)
+            rounded((x + 4, y + 4, w - 8, h - 8), (255, 237, 195), 12)
+            rounded((x + 10, y + 10, w - 20, h - 20), (255, 246, 220), 9)
+            for px, py in ((x + 18, y + 18), (x + w - 18, y + 18),
+                           (x + 18, y + h - 18), (x + w - 18, y + h - 18)):
+                rounded((px - 3, py - 3, 6, 6), (219, 157, 81), 3)
+
+        def title(label, y):
+            rounded((VIEW_W + 105, y, 210, 45), (152, 87, 33), 19)
+            rounded((VIEW_W + 109, y + 4, 202, 37), (255, 246, 220), 16)
+            art.text(label, VIEW_W + 210, y + 23, 30, ink, center=True)
+
+        parchment((VIEW_W + 10, 17, 400, 219))
+        title('지도', 28)
         mx, my, mw, mh = TOP_MAP_RECT
+        rounded((mx - 12, my - 15, mw + 24, mh + 30), (166, 108, 53), 10)
+        rounded((mx - 8, my - 11, mw + 16, mh + 22), (255, 241, 207), 8)
         for sx, sy, sw, sh in SHELVES:
             rx, ry = mx + sx / WORLD_W * mw, my + sy / WORLD_H * mh
             rw, rh = max(9, sw / WORLD_W * mw), sh / WORLD_H * mh
@@ -108,7 +140,8 @@ class MarketHUD:
                 gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
                 rounded((gx - 4, gy - 4, 8, 8), (173, 70, 141), 2)
 
-        art.text('장보기 목록', VIEW_W + 210, 265, 35, ink, center=True)
+        parchment((VIEW_W + 10, 246, 400, 378))
+        title('장보기 목록', 257)
         lx, ly, lw, lh = TOP_LIST_RECT
         rows = list(state.required.items())
         row_h = lh / max(5, len(rows))
@@ -116,32 +149,35 @@ class MarketHUD:
             product = PRODUCTS[pid]
             cy = ly + (index + .5) * row_h
             complete = state.inventory.get(pid, 0) >= count
-            rounded((lx, cy - 14, 27, 27), wood, 5)
-            rounded((lx + 3, cy - 11, 21, 21), cream, 3)
+            rounded((lx, cy - 12, 24, 24), wood, 5)
+            rounded((lx + 3, cy - 9, 18, 18), cream, 3)
             if complete:
-                art.text('✓', lx + 14, cy, 25, green, center=True)
+                art.text('✓', lx + 12, cy, 22, green, center=True)
             art.draw('week4/topview/list_icons/' + product.icon,
-                     (lx + 40, cy - 19, 39, 39), trim=True)
-            art.lines(product.name, lx + 191, cy, 207, 28, ink)
+                     (lx + 37, cy - 20, 40, 40), trim=True)
+            art.lines(product.name, lx + 188, cy, 195, 23, ink)
             art.text(f'{state.inventory.get(pid, 0)}/{count}',
-                     lx + lw - 30, cy, 25, green if complete else ink, center=True)
+                     lx + lw - 22, cy, 23, green if complete else ink, center=True)
             if index < len(rows) - 1:
-                box((lx, ly + (index + 1) * row_h - 1, lw, 2), (192, 144, 92))
+                box((lx, ly + (index + 1) * row_h - 1, lw, 1), (219, 171, 106))
 
-        art.text('인벤토리', VIEW_W + 210, 749, 33, ink, center=True)
-        for index in range(6):
-            sx = TOP_CART_RECT[0] + index % 3 * 120
-            sy = TOP_CART_RECT[1] + index // 3 * 74
-            rounded((sx, sy, 112, 67), (168, 116, 71), 10)
-            rounded((sx + 2, sy + 2, 108, 63), (255, 241, 209), 8)
+        parchment((VIEW_W + 10, 633, 400, 310))
+        title('인벤토리', 644)
+        for index in range(8):
+            sx = TOP_CART_RECT[0] + index % 4 * 91
+            sy = TOP_CART_RECT[1] + index // 4 * 101
+            rounded((sx, sy, 84, 92), (164, 105, 53), 13)
+            rounded((sx + 3, sy + 3, 78, 86), (255, 243, 211), 11)
+            art.text('✿', sx + 42, sy + 46, 18, (239, 198, 137), center=True)
         for (sx, sy, sw, sh), pid in self.top_slots(state):
             product = PRODUCTS[pid]
             art.draw('week4/topview/list_icons/' + product.icon,
-                     (sx + 8, sy + 9, 47, 47), trim=True)
-            art.text(f'x{state.inventory[pid]}', sx + 82, sy + 34,
-                     20, ink, center=True)
-        art.text(f'{len(state.inventory)}종' + (' · 휠' if len(state.inventory) > 6 else ''),
-                 VIEW_W + 365, 752, 17, ink, center=True)
+                     (sx + 15, sy + 10, 54, 54), trim=True)
+            art.text(f'x{state.inventory[pid]}', sx + 61, sy + 74,
+                     18, ink, center=True)
+        rounded((VIEW_W + 342, 654, 61, 35), green, 14)
+        art.text(f'{len(state.inventory)}/8', VIEW_W + 372, 672, 20,
+                 (255, 246, 220), center=True)
 
 
     def draw(self, art, state, actor, dokkaebi=()):

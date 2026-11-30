@@ -121,7 +121,8 @@ class Game:
         if self.scene == 'stage':
             if self.market is None:
                 self.market = Market(self.session)
-            self.market.reset(charges=self.preparation.reward if self.preparation is not None and self.preparation.done else 1)
+            results = tuple(self.preparation.results) if self.preparation is not None and self.preparation.done else ()
+            self.market.reset(charges=self.preparation.reward if results else 1, preparation_results=results)
             self.preparation = None
         self.configure_renderer()
         if self.scene == "nickname":

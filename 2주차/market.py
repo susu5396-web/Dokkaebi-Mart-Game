@@ -30,12 +30,13 @@ class Market:
         self.dokkaebi_sprite = DokkaebiSprite()
         self.reset()
 
-    def reset(self, charges=1):
+    def reset(self, charges=1, preparation_results=()):
         self.state, self.actor, self.hud = MarketState(), Actor(), MarketHUD()
         self.state.cart.owner = self.actor
         self.state.cart.follow(self.actor)
         self.warning = ProximityWarning()
         self.tteok = TteokSupply(charges)
+        self.preparation_results = tuple(preparation_results)
         self.keys = set()
         self.result_elapsed = 0.0
         self.shelf = None
@@ -256,7 +257,8 @@ class Market:
         else:
             draw_world(self.art, self.actor, self.sprite, self.dokkaebi, self.dokkaebi_sprite,
                        self.message, stage=self.stage)
-        self.hud.draw_top(self.art, self.state, self.actor, self.dokkaebi, self.tteok.remaining)
+        self.hud.draw_top(self.art, self.state, self.actor, self.dokkaebi,
+                          self.tteok.remaining, self.preparation_results)
         if self.state.outcome is None and self.theft_grace > 0:
             self.art.text(f'도난 보호 {self.theft_grace:.1f}초', 392, 112, 22, (30, 130, 95))
         if self.state.outcome is None and self.warning.visible:
