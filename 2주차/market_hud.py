@@ -153,7 +153,7 @@ class MarketHUD:
             if index < len(rows) - 1:
                 box((lx, ly + (index + 1) * row_h - 1, lw, 1), (219, 171, 106))
 
-        title('인벤토리', 641)
+        title('장바구니', 641)
         occupied = self.top_slots(state)
         for index in range(8):
             sx = TOP_CART_RECT[0] + index % 4 * 91
@@ -218,7 +218,7 @@ class MarketHUD:
             if index < len(state.required) - 1:
                 box((x + 20, cy + 24, w - 40, 1), (215, 222, 201))
         paper(CART_RECT, header=True, decorated=True)
-        art.text('카트 인벤토리', VIEW_W + 230, 648, 31, center=True)
+        art.text('장바구니', VIEW_W + 230, 648, 31, center=True)
         art.text('상품 클릭: 1개 버리기', VIEW_W + 210, 685, 21, center=True)
         for index in range(6):
             sx, sy, sw, sh = cart_cell(index)
