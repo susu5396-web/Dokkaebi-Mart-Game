@@ -7,9 +7,9 @@ from market_world import SHELVES, CHECKOUT, WORLD_W, WORLD_H, contains, CART_DEP
 MAP_RECT = (VIEW_W + 12, 12, 396, 280)
 LIST_RECT = (VIEW_W + 12, 322, 396, 280)
 CART_RECT = (VIEW_W + 12, 610, 396, 338)
-TOP_MAP_RECT = (VIEW_W + 80, 110, 260, 110)
-TOP_LIST_RECT = (VIEW_W + 33, 307, 354, 250)
-TOP_CART_RECT = (VIEW_W + 27, 692, 366, 205)
+TOP_MAP_RECT = (VIEW_W + 80, 102, 260, 110)
+TOP_LIST_RECT = (VIEW_W + 33, 319, 354, 250)
+TOP_CART_RECT = (VIEW_W + 27, 709, 366, 205)
 
 
 def cart_cell(index):
@@ -108,9 +108,9 @@ class MarketHUD:
             art.text(f'{tteok}개', sign_x + 766, sign_y + 77, 16, cream, center=True)
 
         def title(label, y):
-            rounded((VIEW_W + 105, y, 210, 45), (152, 87, 33), 19)
-            rounded((VIEW_W + 109, y + 4, 202, 37), (255, 246, 220), 16)
-            art.text(label, VIEW_W + 210, y + 23, 30, ink, center=True)
+            art.draw('week4/topview/ui/panel_title',
+                     (VIEW_W + 90, y, 240, 49), trim=True, fit=False)
+            art.text(label, VIEW_W + 210, y + 25, 29, ink, center=True)
 
         title('지도', 28)
         mx, my, mw, mh = TOP_MAP_RECT
@@ -134,7 +134,7 @@ class MarketHUD:
                 gx, gy = mx + enemy.x / WORLD_W * mw, my + enemy.y / WORLD_H * mh
                 rounded((gx - 4, gy - 4, 8, 8), (173, 70, 141), 2)
 
-        title('장보기 목록', 257)
+        title('장보기 목록', 255)
         lx, ly, lw, lh = TOP_LIST_RECT
         rows = list(state.required.items())
         row_h = lh / max(5, len(rows))
@@ -154,14 +154,16 @@ class MarketHUD:
             if index < len(rows) - 1:
                 box((lx, ly + (index + 1) * row_h - 1, lw, 1), (219, 171, 106))
 
-        title('인벤토리', 644)
+        title('인벤토리', 641)
+        occupied = self.top_slots(state)
         for index in range(8):
             sx = TOP_CART_RECT[0] + index % 4 * 91
             sy = TOP_CART_RECT[1] + index // 4 * 101
             rounded((sx, sy, 84, 92), (164, 105, 53), 13)
             rounded((sx + 3, sy + 3, 78, 86), (255, 243, 211), 11)
-            art.text('✿', sx + 42, sy + 46, 18, (239, 198, 137), center=True)
-        for (sx, sy, sw, sh), pid in self.top_slots(state):
+            if index >= len(occupied):
+                art.text('+', sx + 42, sy + 46, 30, (191, 151, 95), center=True)
+        for (sx, sy, sw, sh), pid in occupied:
             product = PRODUCTS[pid]
             art.draw('week4/topview/list_icons/' + product.icon,
                      (sx + 15, sy + 10, 54, 54), trim=True)

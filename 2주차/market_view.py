@@ -40,7 +40,9 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
             art.text(CATEGORIES[category], x + w / 2 - cx, label_y - cy, 21,
                      (86, 62, 45), center=True)
     x, y, w, h = CHECKOUT
-    art.draw('week4/topview/checkout_flower', (x - cx, y - cy, w, h), trim=True, fit=False)
+    art.draw('week4/topview/checkout_flower',
+             (x - cx - w * .075, y - cy - h * .075, w * 1.15, h * 1.15),
+             trim=True, fit=False)
     art.text('계산대', x + w / 2 - cx, y + h + 24 - cy, 20, (86, 62, 45), center=True)
     actors = [(actor, sprite)] + [(enemy, dokkaebi_sprite) for enemy in dokkaebi]
     for character, sheet in sorted(actors, key=lambda pair: pair[0].y):
@@ -60,7 +62,9 @@ def draw_world(art, actor, sprite, dokkaebi=(), dokkaebi_sprite=None, message=""
         art.text(f'E  {CATEGORIES[nearby[0]]}', VIEW_W / 2, TOP_WORLD_H - 46, 21, center=True)
     clip()
     # 하단 울타리는 월드 장애물이 아닌 화면 테두리 장식이다.
-    art.draw('week4/topview/ui/flower_fence', (0, 835, VIEW_W, 115), trim=True, fit=False)
+    fence_y = CHECKOUT[1] + CHECKOUT[3] + 37
+    art.draw('week4/topview/ui/flower_fence',
+             (0, fence_y - cy, VIEW_W, 115), trim=True, fit=False)
 
 
 def product_slots():
