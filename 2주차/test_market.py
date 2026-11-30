@@ -505,7 +505,7 @@ class SceneTests(unittest.TestCase):
         pid = market.state.layout[0][1][0]
         self.assertEqual(market.state.inventory[pid], 3)
         # 매대뷰에서도 오른쪽 카트 클릭은 담기가 아닌 1개 버리기다.
-        rect, _ = market.hud.slots(market.state)[0]
+        rect, _ = market.hud.top_slots(market.state)[0]
         event.button.x, event.button.y = int(rect[0] + 5), int(rect[1] + 5)
         game.handle_events([event])
         self.assertEqual(market.state.inventory[pid], 2)
@@ -519,13 +519,13 @@ class SceneTests(unittest.TestCase):
         self.key(p.SDLK_ESCAPE)
         self.assertIsNone(market.shelf)
         self.assertTrue(game.running)
-        rect, _ = market.hud.slots(market.state)[0]
-        market.hud.click(rect[0] + 5, rect[1] + 5, market.state)
+        rect, _ = market.hud.top_slots(market.state)[0]
+        market.hud.top_click(rect[0] + 5, rect[1] + 5, market.state)
         self.assertEqual(market.state.inventory[pid], 2)
         for product in list(PRODUCTS)[:10]:
             market.state.add(product)
-        from market_hud import CART_RECT
-        market.hud.scroll(-1, CART_RECT[0] + 20, CART_RECT[1] + 20, market.state)
+        from market_hud import TOP_CART_RECT
+        market.hud.top_scroll(-1, TOP_CART_RECT[0] + 20, TOP_CART_RECT[1] + 20, market.state)
         self.assertEqual(market.hud.offset, 3)
         game.draw()
         p.update_canvas()

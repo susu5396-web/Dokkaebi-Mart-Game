@@ -12,7 +12,7 @@ from market_warning import ProximityWarning
 from market_tteok import TteokSupply
 from market_dokkaebi import (DokkaebiSprite, spawn_dokkaebi, movement_clear, clear_path,
     PLAYER_RADIUS, ENEMY_RADIUS, STEAL_RANGE, STOLEN_CART_LIMIT)
-from market_hud import MarketHUD, draw_banish_supply
+from market_hud import MarketHUD
 from market_view import draw_world, draw_shelf, product_slots
 from market_result import draw_result, RESULT_BUTTON
 from session import Session
@@ -187,10 +187,8 @@ class Market:
                     self.shelf = category, target, side
         elif event.type == p.SDL_MOUSEBUTTONDOWN and event.button.button == p.SDL_BUTTON_LEFT:
             x, y = event.button.x, event.button.y
-            if not self.shelf:
+            if x >= VIEW_W:
                 self.hud.top_click(x, y, self.state)
-            elif x >= VIEW_W:
-                self.hud.click(x, y, self.state)
             elif self.shelf:
                 category, section, _ = self.shelf
                 for index, rect in enumerate(product_slots()):
@@ -208,10 +206,7 @@ class Market:
             from market_art import renderer
             lx, ly = ctypes.c_float(), ctypes.c_float()
             p.SDL_RenderWindowToLogical(renderer(), x.value, y.value, ctypes.byref(lx), ctypes.byref(ly))
-            if self.shelf:
-                self.hud.scroll(event.wheel.y, lx.value, ly.value, self.state)
-            else:
-                self.hud.top_scroll(event.wheel.y, lx.value, ly.value, self.state)
+            self.hud.top_scroll(event.wheel.y, lx.value, ly.value, self.state)
         return None
 
     def update(self, dt):
@@ -261,11 +256,7 @@ class Market:
         else:
             draw_world(self.art, self.actor, self.sprite, self.dokkaebi, self.dokkaebi_sprite,
                        self.message, stage=self.stage)
-        if self.shelf:
-            self.hud.draw(self.art, self.state, self.actor, self.dokkaebi)
-            draw_banish_supply(self.art, self.tteok.remaining)
-        else:
-            self.hud.draw_top(self.art, self.state, self.actor, self.dokkaebi, self.tteok.remaining)
+        self.hud.draw_top(self.art, self.state, self.actor, self.dokkaebi, self.tteok.remaining)
         if self.state.outcome is None and self.theft_grace > 0:
             self.art.text(f'도난 보호 {self.theft_grace:.1f}초', 392, 112, 22, (30, 130, 95))
         if self.state.outcome is None and self.warning.visible:

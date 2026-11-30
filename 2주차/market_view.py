@@ -84,7 +84,8 @@ def draw_shelf(art, state, category, section, message):
 
 
 def draw_controls(art, shelf=False):
-    box((0, VIEW_H, VIEW_W, 70), BACKGROUND)
+    top = 815 if shelf else VIEW_H
+    box((65 if shelf else 0, top, VIEW_W - 130 if shelf else VIEW_W, 70), BACKGROUND)
     if shelf:
         items = [('W/S', '옆 칸'), ('클릭', '담기'), ('Space', '퇴치'), ('E / Esc', '탑뷰')]
         note = '상품을 훔친 도깨비를 Space로 잡으면 되찾을 수 있어요'
@@ -92,8 +93,8 @@ def draw_controls(art, shelf=False):
         items = [('WASD', '이동'), ('Shift', '달리기'), ('E', '매대'), ('Space', '퇴치')]
         note = 'Esc 로비 · 계산대 접근 시 상품 부족과 관계없이 결제'
     for index, (key, label) in enumerate(items):
-        x = 20 + index * 245
-        rounded((x, VIEW_H + 8, 105, 29), PAPER, 7)
-        art.text(key, x + 52, VIEW_H + 23, 20, TEAL, center=True)
-        art.text(label, x + 116, VIEW_H + 23, 20)
-    art.text(note, VIEW_W / 2, VIEW_H + 55, 18, TEAL, center=True)
+        x = 80 + index * 225 if shelf else 20 + index * 245
+        rounded((x, top + 8, 105, 29), PAPER, 7)
+        art.text(key, x + 52, top + 23, 20, TEAL, center=True)
+        art.text(label, x + 116, top + 23, 20)
+    art.text(note, VIEW_W / 2, top + 55, 18, TEAL, center=True)
