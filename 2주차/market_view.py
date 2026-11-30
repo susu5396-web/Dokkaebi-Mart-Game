@@ -69,8 +69,8 @@ def product_slots():
 
 
 def draw_shelf(art, state, category, section, message):
-    clip((0, 0, VIEW_W, VIEW_H))
-    art.draw('environment/shelfview_background', (0, 0, VIEW_W, VIEW_H), fit=False)
+    clip((0, 0, VIEW_W, SCREEN_H))
+    art.draw('environment/shelfview_background', (0, 0, VIEW_W, SCREEN_H), fit=False)
     art.draw('environment/shelfview_shelf', (20, 268, VIEW_W - 40, 455), fit=False)
     for index, (x, y, w, h) in enumerate(product_slots()):
         product = PRODUCTS[state.layout[category][section][index]]
@@ -84,16 +84,18 @@ def draw_shelf(art, state, category, section, message):
 
 
 def draw_controls(art, shelf=False):
-    top = 815 if shelf else VIEW_H
-    box((65 if shelf else 0, top, VIEW_W - 130 if shelf else VIEW_W, 70), BACKGROUND)
     if shelf:
-        items = [('W/S', '옆 칸'), ('클릭', '담기'), ('Space', '퇴치'), ('E / Esc', '탑뷰')]
-        note = '상품을 훔친 도깨비를 Space로 잡으면 되찾을 수 있어요'
-    else:
-        items = [('WASD', '이동'), ('Shift', '달리기'), ('E', '매대'), ('Space', '퇴치')]
-        note = 'Esc 로비 · 계산대 접근 시 상품 부족과 관계없이 결제'
+        rounded((174, 733, 699, 44), (143, 106, 68), 10)
+        rounded((176, 735, 695, 40), (255, 246, 222), 8)
+        art.text('W/S  옆 칸     클릭  담기     Space  퇴치     E/Esc  닫기',
+                 VIEW_W / 2, 755, 20, (62, 79, 49), center=True)
+        return
+    top = VIEW_H
+    box((0, top, VIEW_W, 70), BACKGROUND)
+    items = [('WASD', '이동'), ('Shift', '달리기'), ('E', '매대'), ('Space', '퇴치')]
+    note = 'Esc 로비 · 계산대 접근 시 상품 부족과 관계없이 결제'
     for index, (key, label) in enumerate(items):
-        x = 80 + index * 225 if shelf else 20 + index * 245
+        x = 20 + index * 245
         rounded((x, top + 8, 105, 29), PAPER, 7)
         art.text(key, x + 52, top + 23, 20, TEAL, center=True)
         art.text(label, x + 116, top + 23, 20)
