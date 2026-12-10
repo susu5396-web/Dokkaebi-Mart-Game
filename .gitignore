@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+
+# Local visual verification screenshots
+/output/
+
+# Local player records
+/save_data/

@@ -1,0 +1,8 @@
+Tool: built-in image_gen
+Prompt: Use case: stylized-concept. Asset type: 2D Korean cute supermarket game item sprite sheet. Create exactly THREE individual Korean baram-tteok rice cakes, one white on the LEFT, one light fresh green in the CENTER, one pastel pink on the RIGHT. Each is one smooth plump half-moon folded rice cake with a subtle sealed curved edge, recognizable Korean baram-tteok, no filling exposed. Friendly clean hand-painted cartoon game art, soft shading, restrained dark colored outline, slightly elevated front view, same shape, scale, lighting and orientation for all three. Transparent background with real alpha. Wide 3:1 canvas, ideally 1536x512, exactly three equal square cells in one row. Center each rice cake precisely in its cell at 1/6, 1/2 and 5/6 of image width, all at same y center. Each cake fits fully within central 70 percent of its cell, generous clear transparent gutters for exact equal-width frame slicing. Exactly one cake per cell, no overlap, no plates, no leaves, no faces, no decorations, no cast ground shadows, no text, no borders, no grid, no watermark.
+
+Sheet: baram_tteok_sheet.png (2172 x 724, RGBA)
+Frames: 724 x 724 each. Left = white, center = green, right = pink.
+Individual PNG files retain original transparent padding and scale.
+Pico2d: sheet.clip_draw(index * 724, 0, 724, 724, x, y, width, height)
+Use indices 0, 1, 2 for white, green, pink. These are color variants, not motion frames.

@@ -1,0 +1,68 @@
+{
+  "tool": "built-in image_gen",
+  "reference": "스크린샷 2026-11-29 034926.png",
+  "assets": {
+    "shelves_reference.png": {
+      "prompt": "Create ONE transparent sprite atlas for this game replacement grocery shelves. Use the supplied cozy grocery screenshot with flowers, fence and three short shelves as the exact style reference. Five standalone shelves, one horizontal row on a 1536x1024 transparent canvas: dairy, bakery, beverages, ramen, snacks. Honey wooden compact grocery islands, chunky round corner posts, six rows in two columns, cream blank label plaques. Crisp pixel clusters, warm highlights, brown outlines. No floor, UI, characters or text.",
+      "source_regions": [
+        [
+          30,
+          202,
+          282,
+          560
+        ],
+        [
+          329,
+          202,
+          282,
+          560
+        ],
+        [
+          628,
+          202,
+          282,
+          560
+        ],
+        [
+          929,
+          202,
+          282,
+          560
+        ],
+        [
+          1227,
+          202,
+          282,
+          560
+        ]
+      ]
+    },
+    "market_backdrop.png": {
+      "prompt": "Edit the empty game environment using the supplied reference screenshot. Top wall only upper 15%, corner striped awnings, muted sage beige checker floor with worn floral pixel clusters. Bottom fence with pots and pink flower bush, left blue-white gingham stall and welcome mat, angled -20% chalkboard, red grocery basket. Keep center empty, no shelves, characters, UI or toolbar. 1536x1024 pixel art.",
+      "usage": "Only top and bottom strips are drawn outside WORLD_W/WORLD_H. Full background is never placed over traversable floor."
+    },
+    "floor_reference.png": {
+      "prompt": "Game texture asset: seamless square top-down pixel art floor tile, 1024x1024. Exactly 4 by 4 checkerboard squares alternating muted sage green #b8c39a and warm cream beige #cdd0ac, subtle worn tiny pixel clusters and small 4 pixel cross floral motifs in each square, like cozy Korean pixel grocery farming RPG. Flat orthographic floor, no perspective, no border, no outlines or dark grout, no objects, no shadows, no text. Soft low contrast, restrained texture to keep game characters and products readable. All checker squares equal 256 pixels. Edge-to-edge repeatable texture."
+    }
+  },
+  "visual_review": {
+    "captures": [
+      "4주차/previews/reference_rebuild.png",
+      "4주차/previews/lower_boundary.png"
+    ],
+    "preserved": [
+      "world size",
+      "camera function",
+      "shelf geometry and 8 sections",
+      "movement and collision",
+      "interaction distances",
+      "HUD positions and inventory hitboxes"
+    ],
+    "differences": [
+      "Generated artwork is not a pixel-identical reproduction.",
+      "Long shelves and HUD proportions deliberately retain original gameplay layout.",
+      "Flower and fence decorations appear only at world edges."
+    ],
+    "validation": "Rendered actual SDL frames for visual inspection; gameplay tests intentionally left to user."
+  }
+}

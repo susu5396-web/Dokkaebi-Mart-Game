@@ -1,0 +1,63 @@
+{
+  "count_sheet": "baram_tteok_count_sheet.png",
+  "frame_size": [
+    1254,
+    282
+  ],
+  "states": [
+    {
+      "remaining": 3,
+      "file": "baram_tteok_count_3.png",
+      "source_rect": [
+        0,
+        89,
+        1254,
+        282
+      ]
+    },
+    {
+      "remaining": 2,
+      "file": "baram_tteok_count_2.png",
+      "source_rect": [
+        0,
+        380,
+        1254,
+        282
+      ]
+    },
+    {
+      "remaining": 1,
+      "file": "baram_tteok_count_1.png",
+      "source_rect": [
+        0,
+        673,
+        1254,
+        282
+      ]
+    },
+    {
+      "remaining": 0,
+      "file": "baram_tteok_count_0.png",
+      "source_rect": [
+        0,
+        955,
+        1254,
+        282
+      ]
+    }
+  ],
+  "warning": {
+    "file": "dokkaebi_warning.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "alpha_bounds": [
+      84,
+      308,
+      1174,
+      979
+    ],
+    "text": "※도깨비 접근중※"
+  }
+}

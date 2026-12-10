@@ -1,0 +1,40 @@
+{
+  "sheet": "baram_tteok_sheet.png",
+  "size": [
+    2172,
+    724
+  ],
+  "frame_size": [
+    724,
+    724
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "color": "white",
+      "file": "baram_tteok_white.png",
+      "x": 0,
+      "y": 0,
+      "width": 724,
+      "height": 724
+    },
+    {
+      "index": 1,
+      "color": "green",
+      "file": "baram_tteok_green.png",
+      "x": 724,
+      "y": 0,
+      "width": 724,
+      "height": 724
+    },
+    {
+      "index": 2,
+      "color": "pink",
+      "file": "baram_tteok_pink.png",
+      "x": 1448,
+      "y": 0,
+      "width": 724,
+      "height": 724
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "tool": "built-in image_gen",
+  "date": "2026-11-30",
+  "assets": [
+    {
+      "file": "checkout_flower.png",
+      "prompt": "Extract and refine ONLY the cute checkout counter from the lower-left of the reference into a standalone production game sprite. Keep the approved exact design: honey golden rounded wood countertop, green and gold small cash register on the left with receipt and cream keys, cream tray on right, dark forest green lower trim with white blossom and leaves. Overhead top-down view matching the reference, show tabletop prominently, no isometric rotation. One centered isolated counter, horizontal 1.7:1 object silhouette, full object uncropped, minimal soft contact shadow only, crisp hand-painted 2D cozy fantasy game art. Actual transparent background. No floor, border, fence, UI, text or other objects."
+    },
+    {
+      "file": "ui/flower_fence.png",
+      "prompt": "Create a standalone horizontal fence game sprite extracted from the bottom fence of the reference. Match the approved golden honey wood rails, dark forest green inset panels, small white flowers and paired green leaves, square wooden post caps decorated with tiny flowers. Same polished hand-painted cozy fantasy top-down game art and overhead camera as reference. One long straight horizontal continuous fence with 6 evenly spaced posts and 5 flower-decorated spans, no central sign, no gate, no curves, no perspective convergence. Low fence viewed from above showing top rail and post caps, only shallow side depth. Object silhouette approximately 8:1 width:height, centered with transparent padding; render the entire fence uncropped. Actual transparent background around and through any gaps. No floor, outer frame, corner bouquets, counter, UI, text, or other objects. Warm gold highlights, soft contact shadow, crisp edges. This sprite will be drawn across the bottom edge of the game."
+    }
+  ],
+  "reference": "User-approved checkout and fence mockup; honey wood, forest green and white blossoms.",
+  "integration": "Checkout uses world coordinates and shared collision/payment bounds. Fence is a screen-space lower-frame decoration."
+}
