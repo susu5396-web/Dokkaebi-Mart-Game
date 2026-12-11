@@ -32,7 +32,7 @@ hangul_width = d.textlength('마트', font=rounded)
 gap = 4
 left = 490 - (hanja_width + gap + hangul_width) / 2
 rounded_title(d, (left + hanja_width / 2, 111), '魑', hanja, weight=0)
-rounded_title(d, (left + hanja_width + gap + hangul_width / 2, 111), '마트', rounded)
+rounded_title(d, (left + hanja_width + gap + hangul_width / 2, 120), '마트', rounded)
 centered(d, (490, 243), '도깨비의 장보기 소동', subtitle,
          (80, 43, 23, 255), 3, (255, 236, 199, 255))
 # Downsample with Lanczos once so SDL can draw the logo at its native size.

@@ -7,7 +7,9 @@ from ui import load_ui_image
 
 class TitleScene:
     def __init__(self):
-        self.background = load_ui_image(START_ASSET_DIR / 'start-scene-bg.png')
+        self.background = load_ui_image(START_ASSET_DIR / 'start-scene-bg-market.png')
+        self.ground_shadow = load_ui_image(START_ASSET_DIR / 'start-ground-shadow.png')
+        self.title_plaque = load_ui_image(START_ASSET_DIR / 'start-title-plaque.png')
         self.logo = load_ui_image(START_ASSET_DIR / 'start-title.png')
         self.hero = load_ui_image(START_ASSET_DIR / 'start-hero.png')
         self.dokkaebi = load_ui_image(START_ASSET_DIR / 'start-dokkaebi.png')
@@ -30,15 +32,12 @@ class TitleScene:
     def draw(self, window_w, window_h, menu_x, menu_y, hover_scale):
         # Pico2D keeps the original 600-pixel coordinate height after resizing.
         self.background.draw(window_w / 2, HEIGHT - window_h / 2, window_w, window_h)
+        self.ground_shadow.draw(window_w / 2, HEIGHT - window_h / 2, window_w, window_h)
 
-        t = self.time
-        self.logo.draw(284, 455, 520, 160)
-        self.draw_bouncing_dokkaebi(225, 294, 123, 112, 0.0)
-        self.draw_bouncing_dokkaebi(351, 232, 153, 139, 1.3)
-        stride = sin(t * 7.0)
-        step = abs(stride)
-        self.hero.draw(624 + 3 * stride, 290 + 2 * step,
-                       435, round(420 * (1 + 0.008 * step)))
+        self.title_plaque.draw(270, 455, 420, 214)
+        self.logo.draw(270, 440, 468, 144)
+        self.draw_bouncing_dokkaebi(331, 232, 153, 139, 1.3)
+        self.hero.draw(624, 290, 435, 420)
 
         self.button.draw(BUTTON_X + menu_x, BUTTON_Y - menu_y,
                          round(BUTTON_WIDTH * hover_scale),
