@@ -11,10 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "2주차"))
 
 from settings import (
     WIDTH, HEIGHT, BUTTON_WIDTH, BUTTON_HEIGHT, BUTTON_X, BUTTON_Y,
-    HOVER_SCALE, ASSET_DIR, START_ASSET_DIR, DEVELOPMENT_MODE,
+    HOVER_SCALE, DEVELOPMENT_MODE,
 )
 from session import Session
-from ui import NicknameUI, inside, load_ui_image, FIELD, CONFIRM, BACK
+from ui import NicknameUI, inside, FIELD, CONFIRM, BACK
 from lobby import LobbyUI
 from title_scene import TitleScene
 from market import Market
@@ -39,7 +39,6 @@ def collect_events():
 class Game:
     def __init__(self, development_mode=DEVELOPMENT_MODE, animate_transitions=True):
         self.title_scene = TitleScene()
-        self.name_background = load_ui_image(Path(__file__).resolve().parent / '2주차/assets/ui/nickname_background.png')
         self.session = Session()
         self.nickname_ui = NicknameUI()
         self.lobby = LobbyUI(self.session, development_mode)
@@ -75,12 +74,12 @@ class Game:
         else:
             pico2d.SDL_RenderSetLogicalSize(renderer, 0, 0)
             pico2d.SDL_RenderSetScale(renderer, 1, 1)
-            if self.scene not in ("title", "lobby", "ending"):
+            if self.scene not in ("title", "nickname", "lobby", "ending"):
                 viewport = pico2d.SDL_Rect(MENU_X, MENU_Y, WIDTH, HEIGHT)
                 pico2d.SDL_RenderSetViewport(renderer, ctypes.byref(viewport))
 
     def menu_position(self, x, y):
-        if self.scene in ("lobby", "ending"):
+        if self.scene in ("nickname", "lobby", "ending"):
             return x * WIDTH / WINDOW_W, (WINDOW_H - 1 - y) * HEIGHT / WINDOW_H
         return x - MENU_X, HEIGHT - 1 - (y - MENU_Y)
 
@@ -232,7 +231,6 @@ class Game:
         if self.scene == "title":
             self.title_scene.draw(WINDOW_W, WINDOW_H, MENU_X, MENU_Y, self.scale)
         elif self.scene == "nickname":
-            self.name_background.draw(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT)
             self.nickname_ui.draw(*self.mouse)
         elif self.scene == "lobby":
             self.lobby.draw(self.mouse)
