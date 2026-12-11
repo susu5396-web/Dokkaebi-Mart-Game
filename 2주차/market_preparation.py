@@ -96,28 +96,37 @@ class Preparation:
         import pico2d as p
         from market_art import SCREEN_W, SCREEN_H, renderer
 
-        sx, sy = SCREEN_W / IMAGE_W, SCREEN_H / IMAGE_H
-        art.draw('week4/topview/ui/preparation_background',
-                 (0, 0, SCREEN_W, SCREEN_H), fit=False)
-        target_file = (f'preparation_target_{self.target_index:02d}' if self.attempt_index == 0
-                       else f'preparation_target_{self.attempt_index}_{self.target_index:02d}')
-        art.draw(f'week4/topview/ui/{target_file}',
-                 (320 * sx, 215 * sy, 910 * sx, 300 * sy), fit=False)
+        prefix = 'week4/topview/ui/preparation_v2_'
+        art.draw(prefix + 'background', (0, 0, SCREEN_W, SCREEN_H), fit=False)
+        art.draw(prefix + 'banner', (339, 4, 790, 215), fit=False)
+        title = art.image(prefix + 'title')
+        art.draw(prefix + 'title', (734 - title.w / 2, 113 - title.h / 2,
+                                   title.w, title.h), fit=False)
+        art.draw(prefix + 'gauge', (284, 233, 900, 442), fit=False)
+        art.draw(prefix + 'arc', (0, 0, SCREEN_W, SCREEN_H), fit=False)
+        target = art.image(prefix + f'target_{self.attempt_index}')
+        target_dst = p.SDL_Rect(0, 0, SCREEN_W, SCREEN_H)
+        target_center = p.SDL_Point(734, 625)
+        target_angle = (self.target_center - .5) * 180
+        p.SDL_RenderCopyEx(renderer(), target.texture, None, ctypes.byref(target_dst),
+                           target_angle, ctypes.byref(target_center), p.SDL_FLIP_NONE)
 
-        needle = art.image('week4/topview/ui/preparation_needle')
-        dst = p.SDL_Rect(round((PIVOT_X - 50) * sx), round((PIVOT_Y - 410) * sy),
-                         round(100 * sx), round(430 * sy))
-        center = p.SDL_Point(round(50 * sx), round(410 * sy))
+        needle = art.image(prefix + 'needle')
+        dst = p.SDL_Rect(724, 625 - needle.h, needle.w, needle.h)
+        center = p.SDL_Point(needle.w // 2, needle.h)
         angle = (self.position - .5) * 180
         p.SDL_RenderCopyEx(renderer(), needle.texture, None, ctypes.byref(dst),
                            angle, ctypes.byref(center), p.SDL_FLIP_NONE)
-        art.draw('week4/topview/ui/preparation_pivot',
-                 (713 * sx, 611 * sy, 104 * sx, 104 * sy), fit=False)
+        art.draw(prefix + 'pivot', (696, 586, 76, 78), fit=False)
 
         for index, success in enumerate(self.results):
-            x = DOT_X[index]
-            if success:
-                art.draw('week4/topview/ui/preparation_success_dot',
-                         ((x - 24) * sx, (DOT_Y - 24) * sy, 48 * sx, 48 * sy), fit=False)
-            else:
-                art.text('X', x * sx, DOT_Y * sy, 39, (165, 57, 42), center=True)
+            x = 554 + 90 * index
+            result_name = 'result_success' if success else 'result_failure'
+            art.draw(prefix + result_name, (x - 36, 678, 72, 73), fit=False)
+        for index in range(len(self.results), ATTEMPTS):
+            x = 554 + 90 * index
+            art.draw(prefix + 'result', (x - 36, 678, 72, 73), fit=False)
+        art.draw(prefix + 'button', (424, 773, 620, 114), fit=False)
+        space = art.image(prefix + 'space')
+        art.draw(prefix + 'space', (734 - space.w / 2, 830 - space.h / 2,
+                                   space.w, space.h), fit=False)
