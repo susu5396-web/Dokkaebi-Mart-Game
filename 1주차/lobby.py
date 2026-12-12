@@ -82,7 +82,8 @@ class LobbyUI:
         layer_dir = menu_dir / 'layers'
         self.layers = {
             name: load_ui_image(layer_dir / (name + '.png'))
-            for name in ('background', 'banner', 'stage_selected_1',
+            for name in ('background', 'banner', 'stage_unselected',
+                         'stage_unselected_unlocked', 'stage_selected_1',
                          'stage_selected_1_unlocked',
                          'stage_selected_2', 'ranking', 'ready_button',
                          'logout', 'quit', 'dokkaebi_green', 'dokkaebi_grey',
@@ -246,7 +247,11 @@ class LobbyUI:
             sway = sin(self.time * 1.25 + phase) * 2.0
             self.draw_layer(name, (left + sway, top, right + sway, bottom))
         self.draw_layer('banner', (455, 132, 1080, 230))
-        if self.session.selected_stage == 2:
+        if self.session.selected_stage is None and self.session.stage2_unlocked:
+            self.draw_layer('stage_unselected_unlocked', (185, 230, 865, 800))
+        elif self.session.selected_stage is None:
+            self.draw_layer('stage_unselected', (195, 229, 870, 810))
+        elif self.session.selected_stage == 2:
             self.draw_layer('stage_selected_2', (210, 240, 855, 800))
         elif self.session.stage2_unlocked:
             self.draw_layer('stage_selected_1_unlocked', (185, 230, 865, 800))
@@ -270,16 +275,19 @@ class LobbyUI:
         # Keep captions centred on their own plaques in every selection state.
         if self.session.selected_stage == 2:
             stage_header_y, card_y, item_y, choice_y = 306, 389, 639, 698
-            stage_header_x = 527
+            stage_header_x = 537
+        elif self.session.selected_stage is None and self.session.stage2_unlocked:
+            stage_header_y, card_y, item_y, choice_y = 275, 373, 630, 691
+            stage_header_x = 530
         elif self.session.stage2_unlocked:
             stage_header_y, card_y, item_y, choice_y = 289, 373, 630, 691
-            stage_header_x = 535
+            stage_header_x = 545
         else:
             stage_header_y, card_y, item_y, choice_y = 275, 373, 630, 691
-            stage_header_x = 535
+            stage_header_x = 545
         self.source_text('오늘의 장보기 준비', 775, 175, 20, dark)
         self.source_text('스테이지 선택', stage_header_x, stage_header_y, 23, dark)
-        self.source_text('장보기 성공 순위', 1155, 275, 22, dark)
+        self.source_text('장보기 성공 순위', 1145, 275, 22, dark)
         self.source_text('1단계', 397, card_y, 18, dark)
         self.source_text('2단계', 685, card_y, 18, cream)
         self.source_text('도깨비 1마리', 400, item_y, 17, brown)
@@ -308,7 +316,7 @@ class LobbyUI:
         best = self.session.records.best(self.ranking_stage, self.session.nickname)
         self.source_text(format_grade(best) if best is not None else '미완료',
                          1237, 716, 12, brown, width=145)
-        self.source_text('준비완료', 775, 889, round(35 * self.play_scale), dark)
+        self.source_text('준비완료', 775, 879, round(35 * self.play_scale), dark)
         self.source_text('로그아웃', 1332, 80, 13, dark)
         self.source_text('종료', 1447, 80, 13, dark)
         if rows:
