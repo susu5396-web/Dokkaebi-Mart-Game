@@ -218,6 +218,8 @@ class Game:
             self.mouse = self.menu_position(mouse_x.value, mouse_y.value)
         else:
             self.mouse = (-1, -1)
+        if self.scene == 'lobby':
+            self.lobby.update(dt, self.mouse)
         x, y = self.mouse
         hovered = abs(x - BUTTON_X) <= BUTTON_WIDTH / 2 and abs(y - BUTTON_Y) <= BUTTON_HEIGHT / 2
         target = HOVER_SCALE if hovered else 1.0

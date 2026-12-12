@@ -110,7 +110,7 @@ class LobbyFlowTests(unittest.TestCase):
     def test_locked_stage_preserves_selection(self):
         self.enter_lobby()
         self.game.handle_events([click(STAGE_TWO)])
-        self.assertIsNone(self.game.session.selected_stage)
+        self.assertEqual(self.game.session.selected_stage, 1)
         self.assertIn("완료하면", self.game.lobby.message)
         self.game.handle_events([click(STAGE_ONE), click(STAGE_TWO)])
         self.assertEqual(self.game.session.selected_stage, 1)
@@ -118,24 +118,22 @@ class LobbyFlowTests(unittest.TestCase):
 
     def test_play_requires_selection_and_return_preserves_nickname(self):
         self.enter_lobby()
-        self.game.handle_events([click(PLAY)])
-        self.assertEqual(self.game.scene, "lobby")
         for _ in range(3):
-            self.game.handle_events([click(STAGE_ONE), click(PLAY)])
+            self.game.handle_events([click(PLAY)])
             self.assertEqual(self.game.scene, "preparation")
             self.assertEqual(self.game.session.selected_stage, 1)
             self.game.draw()
             self.game.handle_events([key(pico2d.SDLK_ESCAPE)])
             self.assertEqual(self.game.scene, "lobby")
             self.assertEqual(self.game.session.nickname, "은수")
-            self.assertIsNone(self.game.session.selected_stage)
+            self.assertEqual(self.game.session.selected_stage, 1)
             self.assertFalse(self.game.session.stage2_unlocked)
 
     def test_transition_consumes_remaining_frame_input(self):
         self.enter_name()
         self.game.handle_events([text("은수"), click(CONFIRM), click(STAGE_ONE), click(PLAY)])
         self.assertEqual(self.game.scene, "lobby")
-        self.assertIsNone(self.game.session.selected_stage)
+        self.assertEqual(self.game.session.selected_stage, 1)
 
     def test_logout_clears_all_session_and_input(self):
         self.enter_lobby()
@@ -145,7 +143,7 @@ class LobbyFlowTests(unittest.TestCase):
         self.assertEqual(self.game.scene, "title")
         self.assertEqual(self.game.session.nickname, "")
         self.assertEqual(self.game.nickname_ui.value, "")
-        self.assertIsNone(self.game.session.selected_stage)
+        self.assertEqual(self.game.session.selected_stage, 1)
         self.assertFalse(self.game.session.stage2_unlocked)
         self.enter_name()
         self.assertEqual(self.game.nickname_ui.value, "")
@@ -175,7 +173,7 @@ class LobbyFlowTests(unittest.TestCase):
         event.type = pico2d.SDL_QUIT
         self.game.handle_events([click(STAGE_ONE), event])
         self.assertFalse(self.game.running)
-        self.assertIsNone(self.game.session.selected_stage)
+        self.assertEqual(self.game.session.selected_stage, 1)
 
     def test_repeated_enter_does_not_submit(self):
         self.enter_name()

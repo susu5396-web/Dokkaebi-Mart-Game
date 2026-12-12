@@ -1,5 +1,6 @@
 """개별 PNG를 조합하는 로비와 스테이지·엔딩 미리보기 화면."""
 import json
+from math import sin
 from pathlib import Path
 import pico2d
 
@@ -60,6 +61,8 @@ class LobbyUI:
         self.message = ""
         self.ranking_stage = 1
         self.ranking_page = 0
+        self.time = 0.0
+        self.play_scale = 1.0
         self.images = {}
         self.bounds = json.loads((LOBBY_ASSET_DIR / "bounds.json").read_text(encoding="utf-8"))
         for name in self.bounds:
@@ -176,7 +179,7 @@ class LobbyUI:
                 self.message = "2단계를 선택했습니다."
         elif inside(x, y, STAGE_ONE):
             self.session.choose_stage(1)
-            self.message = "1단계 선택 완료! 게임 시작을 눌러 주세요."
+            self.message = "1단계가 선택됐어요. 준비완료를 눌러 주세요."
         elif inside(x, y, PLAY):
             if self.session.selected_stage is None:
                 self.message = "먼저 플레이할 스테이지를 선택해 주세요."
@@ -191,11 +194,56 @@ class LobbyUI:
     def draw(self, mouse):
         self.draw_concept(mouse)
 
+    def update(self, dt, mouse):
+        self.time += min(dt, 0.05)
+        target = 1.08 if inside(*mouse, PLAY) else 1.0
+        self.play_scale += (target - self.play_scale) * min(1.0, dt * 16)
+
+    def draw_play_button(self):
+        image = self.menu_art['empty']
+        scale = 950 / image.w
+        # The original caption is baked into every lobby illustration. Redraw the
+        # plaque from the source art and fill its centre with a clean vertical strip.
+        source_x, source_top, source_w, source_h = 505, 831, 540, 128
+        center_y = HEIGHT - 622 + (image.h - source_top - source_h / 2) * scale
+        image.clip_draw(source_x, image.h - source_top - source_h, source_w, source_h,
+                        475, center_y, round(source_w * scale * self.play_scale),
+                        round(source_h * scale * self.play_scale))
+        image.clip_draw(650, image.h - 931, 8, 76,
+                        475, center_y, round(258 * scale * self.play_scale),
+                        round(76 * scale * self.play_scale))
+        self.text('준비완료', 400, 57, round(30 * self.play_scale),
+                  (21, 68, 65), center=True)
+
+    def draw_ambient_motion(self):
+        image = self.menu_art['empty']
+        scale = 950 / image.w
+        for x, top, width, height, phase in ((124, 120, 344, 186, 0),
+                                              (1275, 130, 187, 181, 1.8)):
+            sway = sin(self.time * 1.35 + phase) * 2.0
+            image.clip_draw(x, image.h - top - height, width, height,
+                            (x + width / 2) * scale + sway,
+                            HEIGHT - 622 + (image.h - top - height / 2) * scale,
+                            round(width * scale), round(height * scale))
+        # A slight warm pulse at each lantern keeps the scene alive without a flash.
+        pulse = 0.07 + 0.045 * sin(self.time * 4.1) + 0.025 * sin(self.time * 6.7)
+        image.opacify(max(0.02, pulse))
+        try:
+            for x, top, width, height in ((35, 68, 112, 232), (1465, 65, 83, 232)):
+                image.clip_draw(x, image.h - top - height, width, height,
+                                (x + width / 2) * scale,
+                                HEIGHT - 622 + (image.h - top - height / 2) * scale,
+                                round(width * scale), round(height * scale))
+        finally:
+            image.opacify(1.0)
+
     def draw_concept(self, mouse):
         rows = self.session.records.ranking(self.ranking_stage)
         state = ('selected_' if self.session.selected_stage == 2 else
                  'unlocked_' if self.session.stage2_unlocked else '')
         self.menu_art[state + ('rows' if rows else 'empty')].draw(475, HEIGHT - 622 / 2, 950, 622)
+        self.draw_ambient_motion()
+        self.draw_play_button()
         if self.ranking_stage == 2:
             # The alternate tab is live even though the illustration is the shared base.
             rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
