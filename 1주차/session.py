@@ -6,7 +6,7 @@ from records import RecordBook
 @dataclass
 class Session:
     nickname: str = ""
-    selected_stage: int | None = None
+    selected_stage: int | None = 1
     stage2_unlocked: bool = False
 
     records: RecordBook = field(default_factory=RecordBook)
@@ -22,7 +22,7 @@ class Session:
 
     def reset(self):
         self.nickname = ""
-        self.selected_stage = None
+        self.selected_stage = 1
         self.stage2_unlocked = False
 
     def choose_stage(self, stage):
@@ -34,4 +34,4 @@ class Session:
         return True
 
     def return_to_lobby(self):
-        self.selected_stage = None
+        self.selected_stage = 1

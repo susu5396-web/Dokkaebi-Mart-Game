@@ -111,7 +111,7 @@ class Game:
     def commit_transition(self):
         self.nickname_ui.focus(False)
         if self.scene in ('stage', 'preparation') and self.pending_scene == 'lobby':
-            self.session.selected_stage = None
+            self.session.selected_stage = 1
             self.preparation = None
         self.scene = self.pending_scene
         self.pending_scene = None
