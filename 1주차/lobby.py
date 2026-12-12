@@ -266,43 +266,51 @@ class LobbyUI:
         dark = (34, 77, 72)
         brown = (89, 54, 35)
         cream = (255, 242, 211)
-        self.source_text('오늘의 장보기 준비', 775, 190, 20, dark)
-        self.source_text('스테이지 선택', 530, 288, 23, dark)
-        self.source_text('장보기 성공 순위', 1135, 288, 22, dark)
-        self.source_text('1단계', 397, 379, 18, dark)
-        self.source_text('2단계', 685, 379, 18, cream)
-        self.source_text('도깨비 1마리', 400, 636, 17, brown)
-        self.source_text('도깨비 2마리', 686, 636, 17, brown)
+        # The three painted stage frames have slightly different inner spacing.
+        # Keep captions centred on their own plaques in every selection state.
+        if self.session.selected_stage == 2:
+            stage_header_y, card_y, item_y, choice_y = 306, 389, 639, 698
+            stage_header_x = 527
+        elif self.session.stage2_unlocked:
+            stage_header_y, card_y, item_y, choice_y = 289, 373, 630, 691
+            stage_header_x = 535
+        else:
+            stage_header_y, card_y, item_y, choice_y = 275, 373, 630, 691
+            stage_header_x = 535
+        self.source_text('오늘의 장보기 준비', 775, 175, 20, dark)
+        self.source_text('스테이지 선택', stage_header_x, stage_header_y, 23, dark)
+        self.source_text('장보기 성공 순위', 1155, 275, 22, dark)
+        self.source_text('1단계', 397, card_y, 18, dark)
+        self.source_text('2단계', 685, card_y, 18, cream)
+        self.source_text('도깨비 1마리', 400, item_y, 17, brown)
+        self.source_text('도깨비 2마리', 686, item_y, 17, brown)
         self.source_text('선택됨' if self.session.selected_stage == 1 else '선택 가능',
-                         397, 697, 16, dark)
+                         397, choice_y, 16, dark)
         self.source_text('선택됨' if self.session.selected_stage == 2 else
                          '선택 가능' if self.session.stage2_unlocked else '1단계 완료 후 해금',
-                         685, 697, 14, dark if self.session.stage2_unlocked else cream,
+                         685, choice_y, 14, dark if self.session.stage2_unlocked else cream,
                          width=205)
-        self.source_text('1단계', 1050, 370, 18, dark)
-        self.source_text('2단계', 1228, 370, 18, brown)
-        self.source_text('순위', 962, 423, 15, (255, 243, 220))
-        self.source_text('닉네임', 1090, 423, 15, (255, 243, 220))
-        self.source_text('등급 / 점수', 1260, 423, 15, (255, 243, 220))
+        if self.ranking_stage == 2:
+            rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
+            rounded_box((590, 374, 83, 25), (159, 195, 181), 8)
+        self.source_text('1단계', 1050, 360, 18, dark)
+        self.source_text('2단계', 1228, 360, 18, brown)
+        self.source_text('순위', 962, 415, 15, (255, 243, 220))
+        self.source_text('닉네임', 1090, 415, 15, (255, 243, 220))
+        self.source_text('등급 / 점수', 1260, 415, 15, (255, 243, 220))
         if not rows:
             icon = self.layers['rank_empty_icon']
             icon.opacify(0.35)
             self.draw_layer('rank_empty_icon', (1020, 464, 1240, 610))
             icon.opacify(1.0)
-            self.source_text('아직 완료 기록이 없어요', 1131, 625, 17, brown)
-        self.source_text('내 최고 기록', 1030, 727, 15, dark)
+            self.source_text('아직 완료 기록이 없어요', 1131, 619, 17, brown)
+        self.source_text('내 최고 기록', 1030, 716, 15, dark)
         best = self.session.records.best(self.ranking_stage, self.session.nickname)
         self.source_text(format_grade(best) if best is not None else '미완료',
-                         1237, 727, 12, brown, width=145)
-        self.source_text('준비완료', 775, 908, round(35 * self.play_scale), dark)
-        self.source_text('로그아웃', 1332, 86, 13, dark)
-        self.source_text('종료', 1447, 86, 13, dark)
-        if self.ranking_stage == 2:
-            # The alternate tab is live even though the illustration is the shared base.
-            rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
-            rounded_box((590, 374, 83, 25), (159, 195, 181), 8)
-            self.text('1단계', 544, 386, 14, (65, 49, 40), center=True)
-            self.text('2단계', 631, 386, 14, (20, 62, 67), center=True)
+                         1237, 716, 12, brown, width=145)
+        self.source_text('준비완료', 775, 889, round(35 * self.play_scale), dark)
+        self.source_text('로그아웃', 1332, 80, 13, dark)
+        self.source_text('종료', 1447, 80, 13, dark)
         if rows:
             start = self.ranking_page * RANK_PAGE_SIZE
             for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
