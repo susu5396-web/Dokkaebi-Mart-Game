@@ -83,6 +83,7 @@ class LobbyUI:
         self.layers = {
             name: load_ui_image(layer_dir / (name + '.png'))
             for name in ('background', 'banner', 'stage_selected_1',
+                         'stage_selected_1_unlocked',
                          'stage_selected_2', 'ranking', 'ready_button',
                          'logout', 'quit', 'dokkaebi_green', 'dokkaebi_grey',
                          'curtain_left', 'curtain_right', 'rank_empty_icon',
@@ -247,6 +248,8 @@ class LobbyUI:
         self.draw_layer('banner', (455, 132, 1080, 230))
         if self.session.selected_stage == 2:
             self.draw_layer('stage_selected_2', (210, 240, 855, 800))
+        elif self.session.stage2_unlocked:
+            self.draw_layer('stage_selected_1_unlocked', (185, 230, 865, 800))
         else:
             self.draw_layer('stage_selected_1', (195, 229, 870, 810))
         self.draw_layer('ranking', (875, 228, 1390, 812))
@@ -262,18 +265,19 @@ class LobbyUI:
         self.draw_layer('quit', (1388, 38, 1504, 122))
         dark = (34, 77, 72)
         brown = (89, 54, 35)
+        cream = (255, 242, 211)
         self.source_text('오늘의 장보기 준비', 775, 190, 20, dark)
         self.source_text('스테이지 선택', 530, 288, 23, dark)
         self.source_text('장보기 성공 순위', 1135, 288, 22, dark)
         self.source_text('1단계', 397, 379, 18, dark)
-        self.source_text('2단계', 685, 379, 18, brown)
+        self.source_text('2단계', 685, 379, 18, cream)
         self.source_text('도깨비 1마리', 400, 636, 17, brown)
         self.source_text('도깨비 2마리', 686, 636, 17, brown)
         self.source_text('선택됨' if self.session.selected_stage == 1 else '선택 가능',
                          397, 697, 16, dark)
         self.source_text('선택됨' if self.session.selected_stage == 2 else
                          '선택 가능' if self.session.stage2_unlocked else '1단계 완료 후 해금',
-                         685, 697, 14, dark if self.session.stage2_unlocked else brown,
+                         685, 697, 14, dark if self.session.stage2_unlocked else cream,
                          width=205)
         self.source_text('1단계', 1050, 370, 18, dark)
         self.source_text('2단계', 1228, 370, 18, brown)
