@@ -71,14 +71,22 @@ class LobbyUI:
             size: pico2d.load_font(str(FONT_PATH), size)
             for size in range(12, 37)
         }
+        art_font_path = Path(r'C:\Windows\Fonts\HANBatangB.ttf')
+        if not art_font_path.exists():
+            art_font_path = FONT_PATH
+        self.art_fonts = {
+            size: pico2d.load_font(str(art_font_path), size)
+            for size in range(12, 37)
+        }
         menu_dir = Path(__file__).resolve().parents[1] / 'assets' / 'menu'
-        self.menu_art = {
-            'empty': load_ui_image(menu_dir / 'lobby_stage1.png'),
-            'rows': load_ui_image(menu_dir / 'lobby_rank_rows.png'),
-            'unlocked_empty': load_ui_image(menu_dir / 'lobby_stage2_unlocked.png'),
-            'unlocked_rows': load_ui_image(menu_dir / 'lobby_stage2_unlocked_rows.png'),
-            'selected_empty': load_ui_image(menu_dir / 'lobby_stage2_selected.png'),
-            'selected_rows': load_ui_image(menu_dir / 'lobby_stage2_selected_rows.png'),
+        layer_dir = menu_dir / 'layers'
+        self.layers = {
+            name: load_ui_image(layer_dir / (name + '.png'))
+            for name in ('background', 'banner', 'stage_selected_1',
+                         'stage_selected_2', 'ranking', 'ready_button',
+                         'logout', 'quit', 'dokkaebi_green', 'dokkaebi_grey',
+                         'curtain_left', 'curtain_right', 'rank_empty_icon',
+                         'lantern_glow')
         }
 
     def art(self, name, rect, stretch=False, silhouette=False, tint=None):
@@ -199,51 +207,92 @@ class LobbyUI:
         target = 1.08 if inside(*mouse, PLAY) else 1.0
         self.play_scale += (target - self.play_scale) * min(1.0, dt * 16)
 
-    def draw_play_button(self):
-        image = self.menu_art['empty']
-        scale = 950 / image.w
-        # The original caption is baked into every lobby illustration. Redraw the
-        # plaque from the source art and fill its centre with a clean vertical strip.
-        source_x, source_top, source_w, source_h = 505, 831, 540, 128
-        center_y = HEIGHT - 622 + (image.h - source_top - source_h / 2) * scale
-        image.clip_draw(source_x, image.h - source_top - source_h, source_w, source_h,
-                        475, center_y, round(source_w * scale * self.play_scale),
-                        round(source_h * scale * self.play_scale))
-        image.clip_draw(650, image.h - 931, 8, 76,
-                        475, center_y, round(258 * scale * self.play_scale),
-                        round(76 * scale * self.play_scale))
-        self.text('준비완료', 400, 57, round(30 * self.play_scale),
-                  (21, 68, 65), center=True)
+    def draw_layer(self, name, box, scale=1.0):
+        left, top, right, bottom = box
+        self.layers[name].draw(
+            (left + right) * 950 / 3100,
+            600 - (top + bottom) * 622 / 2028,
+            round((right - left) * 950 / 1550 * scale),
+            round((bottom - top) * 622 / 1014 * scale),
+        )
 
-    def draw_ambient_motion(self):
-        image = self.menu_art['empty']
-        scale = 950 / image.w
-        for x, top, width, height, phase in ((124, 120, 344, 186, 0),
-                                              (1275, 130, 187, 181, 1.8)):
-            sway = sin(self.time * 1.35 + phase) * 2.0
-            image.clip_draw(x, image.h - top - height, width, height,
-                            (x + width / 2) * scale + sway,
-                            HEIGHT - 622 + (image.h - top - height / 2) * scale,
-                            round(width * scale), round(height * scale))
-        # A slight warm pulse at each lantern keeps the scene alive without a flash.
-        pulse = 0.07 + 0.045 * sin(self.time * 4.1) + 0.025 * sin(self.time * 6.7)
-        image.opacify(max(0.02, pulse))
-        try:
-            for x, top, width, height in ((35, 68, 112, 232), (1465, 65, 83, 232)):
-                image.clip_draw(x, image.h - top - height, width, height,
-                                (x + width / 2) * scale,
-                                HEIGHT - 622 + (image.h - top - height / 2) * scale,
-                                round(width * scale), round(height * scale))
-        finally:
-            image.opacify(1.0)
+    def source_text(self, label, x, y, size, color=NAVY, width=None):
+        font = self.art_fonts[min(36, size)]
+        max_width = width * 950 / 1550 if width else None
+        if max_width:
+            for candidate in sorted((s for s in self.art_fonts if s <= size), reverse=True):
+                font = self.art_fonts[candidate]
+                if text_width(font, label) <= max_width:
+                    break
+        screen_x = x * 950 / 1550
+        font.draw(screen_x - text_width(font, label) / 2,
+                  600 - y * 622 / 1014, label, color)
 
     def draw_concept(self, mouse):
         rows = self.session.records.ranking(self.ranking_stage)
-        state = ('selected_' if self.session.selected_stage == 2 else
-                 'unlocked_' if self.session.stage2_unlocked else '')
-        self.menu_art[state + ('rows' if rows else 'empty')].draw(475, HEIGHT - 622 / 2, 950, 622)
-        self.draw_ambient_motion()
-        self.draw_play_button()
+        self.draw_layer('background', (0, 0, 1550, 1014))
+        glow = self.layers['lantern_glow']
+        glow.opacify(0.08 + 0.035 * sin(self.time * 4.3)
+                     + 0.018 * sin(self.time * 6.9))
+        self.draw_layer('lantern_glow', (-25, 80, 180, 310))
+        self.draw_layer('lantern_glow', (1380, 75, 1585, 305))
+        glow.opacify(1.0)
+        for name, box, phase in (
+            ('curtain_left', (95, 95, 370, 300), 0),
+            ('curtain_right', (1250, 130, 1475, 330), 1.7),
+        ):
+            left, top, right, bottom = box
+            sway = sin(self.time * 1.25 + phase) * 2.0
+            self.draw_layer(name, (left + sway, top, right + sway, bottom))
+        self.draw_layer('banner', (455, 132, 1080, 230))
+        if self.session.selected_stage == 2:
+            self.draw_layer('stage_selected_2', (210, 240, 855, 800))
+        else:
+            self.draw_layer('stage_selected_1', (195, 229, 870, 810))
+        self.draw_layer('ranking', (875, 228, 1390, 812))
+        self.draw_layer('dokkaebi_green', (295, 400, 510, 595))
+        if self.session.stage2_unlocked:
+            self.draw_layer('dokkaebi_green', (557, 438, 681, 550))
+            self.draw_layer('dokkaebi_green', (690, 438, 814, 550))
+        else:
+            self.draw_layer('dokkaebi_grey', (560, 430, 690, 555))
+            self.draw_layer('dokkaebi_grey', (690, 430, 820, 555))
+        self.draw_layer('ready_button', (505, 820, 1045, 968), self.play_scale)
+        self.draw_layer('logout', (1265, 38, 1395, 122))
+        self.draw_layer('quit', (1388, 38, 1504, 122))
+        dark = (34, 77, 72)
+        brown = (89, 54, 35)
+        self.source_text('오늘의 장보기 준비', 775, 190, 20, dark)
+        self.source_text('스테이지 선택', 530, 288, 23, dark)
+        self.source_text('장보기 성공 순위', 1135, 288, 22, dark)
+        self.source_text('1단계', 397, 379, 18, dark)
+        self.source_text('2단계', 685, 379, 18, brown)
+        self.source_text('도깨비 1마리', 400, 636, 17, brown)
+        self.source_text('도깨비 2마리', 686, 636, 17, brown)
+        self.source_text('선택됨' if self.session.selected_stage == 1 else '선택 가능',
+                         397, 697, 16, dark)
+        self.source_text('선택됨' if self.session.selected_stage == 2 else
+                         '선택 가능' if self.session.stage2_unlocked else '1단계 완료 후 해금',
+                         685, 697, 14, dark if self.session.stage2_unlocked else brown,
+                         width=205)
+        self.source_text('1단계', 1050, 370, 18, dark)
+        self.source_text('2단계', 1228, 370, 18, brown)
+        self.source_text('순위', 962, 423, 15, (255, 243, 220))
+        self.source_text('닉네임', 1090, 423, 15, (255, 243, 220))
+        self.source_text('등급 / 점수', 1260, 423, 15, (255, 243, 220))
+        if not rows:
+            icon = self.layers['rank_empty_icon']
+            icon.opacify(0.35)
+            self.draw_layer('rank_empty_icon', (1020, 464, 1240, 610))
+            icon.opacify(1.0)
+            self.source_text('아직 완료 기록이 없어요', 1131, 625, 17, brown)
+        self.source_text('내 최고 기록', 1030, 727, 15, dark)
+        best = self.session.records.best(self.ranking_stage, self.session.nickname)
+        self.source_text(format_grade(best) if best is not None else '미완료',
+                         1237, 727, 12, brown, width=145)
+        self.source_text('준비완료', 775, 908, round(35 * self.play_scale), dark)
+        self.source_text('로그아웃', 1332, 86, 13, dark)
+        self.source_text('종료', 1447, 86, 13, dark)
         if self.ranking_stage == 2:
             # The alternate tab is live even though the illustration is the shared base.
             rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
@@ -253,20 +302,16 @@ class LobbyUI:
         if rows:
             start = self.ranking_page * RANK_PAGE_SIZE
             for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
-                y = 321 - (index - start) * 37
+                y = 475 + (index - start) * 60
                 rank = next(i + 1 for i, row in enumerate(rows) if rank_key(row[1]) == rank_key(result))
-                self.text(str(rank), 496, y, 14, (47, 43, 37), center=True)
-                self.text(name, 567, y, 14, (47, 43, 37), center=True, max_width=94)
-                self.text(format_grade(result), 650, y, 14, (47, 43, 37), center=True, max_width=105)
-            best = self.session.records.best(self.ranking_stage, self.session.nickname)
-            self.text(format_grade(best) if best is not None else '미완료',
-                      638, 169, 10, (49, 42, 37), center=True, max_width=59)
+                self.source_text(str(rank), 960, y, 15, brown)
+                self.source_text(name, 1095, y, 15, brown, width=160)
+                self.source_text(format_grade(result), 1260, y, 15, brown, width=150)
             pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
             if pages > 1:
-                self.text('<', 516, 198, 15, (40, 74, 73), center=True)
-                self.text(f'{self.ranking_page + 1} / {pages}', 595, 198, 13,
-                          (40, 74, 73), center=True)
-                self.text('>', 679, 198, 15, (40, 74, 73), center=True)
+                self.source_text('<', 1000, 680, 15, dark)
+                self.source_text(f'{self.ranking_page + 1} / {pages}', 1150, 680, 13, dark)
+                self.source_text('>', 1310, 680, 15, dark)
         if self.message:
             self.text(self.message, 400, 115, 13, (108, 48, 39), center=True, max_width=650)
         if self.development_mode:
