@@ -11,8 +11,8 @@ import pico2d
 
 from main import Game, collect_events, MENU_X, MENU_Y
 from settings import WIDTH, HEIGHT, BUTTON_X, BUTTON_Y
-from ui import CONFIRM
-from lobby import STAGE_ONE, STAGE_TWO, PLAY, RETURN, LOGOUT, QUIT, PREVIEW
+from ui import CONFIRM, BACK
+from lobby import STAGE_ONE, STAGE_TWO, PLAY, RETURN, LOGOUT, QUIT, PREVIEW, RANK_TABS
 
 
 def click(rect=None, position=None):
@@ -182,6 +182,25 @@ class LobbyFlowTests(unittest.TestCase):
         self.enter_name()
         self.game.handle_events([text("은수"), key(pico2d.SDLK_RETURN, repeat=True)])
         self.assertEqual(self.game.scene, "nickname")
+
+    def test_nickname_back_and_button_hover(self):
+        self.enter_name()
+        ui = self.game.nickname_ui
+        ui.update(0.1, (CONFIRM[0] + 20, CONFIRM[1] + 20))
+        self.assertGreater(ui.confirm_scale, 1.0)
+        ui.update(0.1, (BACK[0] + 20, BACK[1] + 20))
+        self.assertGreater(ui.back_scale, 1.0)
+        self.game.handle_events([click(BACK)])
+        self.assertEqual(self.game.scene, "title")
+
+    def test_lobby_rank_tabs_and_start_hover(self):
+        self.enter_lobby()
+        self.game.handle_events([click(RANK_TABS[2])])
+        self.assertEqual(self.game.lobby.ranking_stage, 2)
+        self.game.lobby.update(0.1, (PLAY[0] + 20, PLAY[1] + 20))
+        self.assertGreater(self.game.lobby.play_scale, 1.0)
+        self.game.handle_events([click(RANK_TABS[1])])
+        self.assertEqual(self.game.lobby.ranking_stage, 1)
 
 
 if __name__ == "__main__":

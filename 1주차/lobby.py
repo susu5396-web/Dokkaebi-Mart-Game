@@ -25,19 +25,26 @@ def rounded_box(rect, color, radius=14):
     base_rounded_box(screen_rect(rect), color, radius)
 
 
-STAGE_ONE = (135, 164, 139, 220)
-STAGE_TWO = (286, 164, 135, 220)
-PLAY = (270, 35, 260, 72)
+def concept_rect(left, top, right, bottom):
+    """시안 원본 좌표를 메뉴 입력 좌표로 변환한다."""
+    return (left * WIDTH / 1402, HEIGHT - bottom * HEIGHT / 1122,
+            (right - left) * WIDTH / 1402, (bottom - top) * HEIGHT / 1122)
+
+
+STAGE_ONE = concept_rect(198, 333, 451, 765)
+STAGE_TWO = concept_rect(458, 333, 707, 765)
+PLAY = (300, 34, 200, 78)
 HEADER_MARKET = (16, 493, 548, 103)
 ACCOUNT_PANEL = (576, 498, 208, 94)
-LOGOUT = (660, 538, 58, 33)
-QUIT = (722, 538, 49, 33)
+LOGOUT = concept_rect(1175, 65, 1259, 142)
+QUIT = concept_rect(1265, 65, 1352, 142)
 PREVIEW = (594, 60, 176, 26)
 RETURN = (270, 142, 260, 48)
-RANK_TABS = {1: (500, 373, 87, 28), 2: (587, 373, 88, 28)}
-RANK_PREVIOUS = (501, 185, 30, 25)
-RANK_NEXT = (664, 185, 30, 25)
-RANK_PAGE_SIZE = 4
+RANK_TABS = {1: concept_rect(851, 320, 1007, 368),
+             2: concept_rect(1014, 320, 1173, 368)}
+RANK_PREVIOUS = concept_rect(948, 755, 1000, 790)
+RANK_NEXT = concept_rect(1090, 755, 1142, 790)
+RANK_PAGE_SIZE = 8
 
 CREAM = (255, 251, 237)
 BORDER = (145, 165, 132)
@@ -79,6 +86,9 @@ class LobbyUI:
             for size in range(12, 37)
         }
         menu_dir = Path(__file__).resolve().parents[1] / 'assets' / 'menu'
+        self.concept_background = load_ui_image(menu_dir / 'lobby_wagon_base.png')
+        self.concept_unlocked = load_ui_image(menu_dir / 'lobby_wagon_unlocked.png')
+        self.start_button = load_ui_image(menu_dir / 'nickname_back_blank.png')
         layer_dir = menu_dir / 'layers'
         self.layers = {
             name: load_ui_image(layer_dir / (name + '.png'))
@@ -203,12 +213,59 @@ class LobbyUI:
         return None
 
     def draw(self, mouse):
-        self.draw_concept(mouse)
+        self.draw_wagon_lobby(mouse)
 
     def update(self, dt, mouse):
         self.time += min(dt, 0.05)
-        target = 1.08 if inside(*mouse, PLAY) else 1.0
+        target = 1.06 if inside(*mouse, PLAY) else 1.0
         self.play_scale += (target - self.play_scale) * min(1.0, dt * 16)
+
+    def concept_text(self, label, source_x, source_y, size=17, color=(75, 47, 30), width=None):
+        """그림의 빈 칸 위에 실제 한글을 중앙 기준으로 그린다."""
+        font = self.art_fonts[size]
+        if width:
+            for candidate in range(size, 11, -1):
+                font = self.art_fonts[candidate]
+                if text_width(font, label) <= width * 950 / 1402:
+                    break
+        x = source_x * 950 / 1402
+        y = 600 - source_y * 622 / 1122
+        font.draw(x - text_width(font, label) / 2, y, label, color)
+
+    def draw_wagon_lobby(self, mouse):
+        background = self.concept_unlocked if self.session.stage2_unlocked else self.concept_background
+        background.draw(475, 289, 950, 622)
+        if self.session.selected_stage is not None:
+            marker_x = 325 if self.session.selected_stage == 1 else 580
+            x = marker_x * 950 / 1402
+            y = 600 - 730 * 622 / 1122
+            base_rounded_box((x - 37, y, 74, 3), (255, 204, 72), 1)
+        for stage, x in ((1, 930), (2, 1094)):
+            color = (53, 83, 66) if stage == self.ranking_stage else (107, 71, 43)
+            self.concept_text(f'{stage}단계', x, 344, 16, color)
+        tab_x = 930 if self.ranking_stage == 1 else 1094
+        base_rounded_box((tab_x * 950 / 1402 - 31,
+                          600 - 360 * 622 / 1122, 62, 3), (177, 111, 37), 1)
+        rows = self.session.records.ranking(self.ranking_stage)
+        start = self.ranking_page * RANK_PAGE_SIZE
+        for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE]):
+            y = 394 + index * 48
+            self.concept_text(name, 967, y, 15, width=160)
+            self.concept_text(format_grade(result), 1137, y, 13, width=100)
+        if not rows:
+            self.concept_text('아직 기록이 없어요', 1010, 523, 17)
+        pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
+        if pages > 1:
+            self.concept_text('<', 973, 773, 16)
+            self.concept_text(f'{self.ranking_page + 1}/{pages}', 1045, 773, 14)
+            self.concept_text('>', 1116, 773, 16)
+        if self.message:
+            self.concept_text(self.message, 702, 847, 17, (255, 242, 211), width=670)
+        self.start_button.draw(475, 72, round(240 * self.play_scale),
+                               round(68 * self.play_scale))
+        self.concept_text('게임시작', 701, 953, 25)
+        if self.development_mode:
+            self.button(PREVIEW, '엔딩 미리보기', mouse, size=13)
 
     def draw_layer(self, name, box, scale=1.0):
         left, top, right, bottom = box
