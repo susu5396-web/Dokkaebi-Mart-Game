@@ -24,8 +24,9 @@ RIGHT = (p.SDLK_d, p.SDLK_RIGHT)
 
 
 class Market:
-    def __init__(self, session=None):
+    def __init__(self, session=None, play_sound=None):
         self.session = session if session is not None else Session()
+        self.play_sound = play_sound or (lambda name: None)
         self.art, self.sprite = Art(), PlayerSprite()
         self.dokkaebi_sprite = DokkaebiSprite()
         self.reset()
@@ -92,6 +93,7 @@ class Market:
         self.theft_grace = 1.0
         self.message = PRODUCTS[pid].name + ' 1개 도난! 5초 안에 Space로 되찾으세요.'
         self.message_time = 3
+        self.play_sound('theft')
         return True
 
     def repel(self):
@@ -119,6 +121,7 @@ class Market:
             self.message = f'도깨비 퇴치! 남은 횟수 {self.tteok.remaining}회'
             if recovered is not None:
                 self.message += ' / ' + PRODUCTS[recovered].name + ' 1개 회수'
+                self.play_sound('theft')
             self.warning.update(0, self.actor, self.dokkaebi)
 
     def inspect_cart(self):
@@ -130,6 +133,7 @@ class Market:
         self.differences = self.state.checkout()
         self.inspection_time = 6 if self.differences else 0
         if self.state.outcome == 'success':
+            self.play_sound('win')
             self.session.complete_stage(self.stage)
             self.new_record = self.session.records.record(
                 self.stage, self.session.nickname, self.state.result)
@@ -146,6 +150,7 @@ class Market:
                 return self.result_destination()
             if (event.type == p.SDL_MOUSEBUTTONDOWN and event.button.button == p.SDL_BUTTON_LEFT
                     and contains(RESULT_BUTTON, event.button.x, event.button.y)):
+                self.play_sound('click')
                 return self.result_destination()
             return None
 
@@ -194,6 +199,7 @@ class Market:
                 category, section, _ = self.shelf
                 for index, rect in enumerate(product_slots()):
                     if contains(rect, x, y):
+                        self.play_sound('click')
                         pid = self.state.layout[category][section][index]
                         self.state.add(pid)
                         self.message = (PRODUCTS[pid].name + ' 1개를 담았습니다.' if self.cart is not None
@@ -211,7 +217,10 @@ class Market:
         return None
 
     def update(self, dt):
+        previous_outcome = self.state.outcome
         self.state.update(dt)
+        if previous_outcome is None and self.state.outcome == 'timeout':
+            self.play_sound('timeout')
         if self.state.outcome is not None:
             self.result_elapsed += max(0, dt)
         dt = min(dt, 0.05)

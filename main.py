@@ -15,11 +15,13 @@ from settings import (
 )
 from session import Session
 from ui import NicknameUI, inside, FIELD, CONFIRM, BACK
-from lobby import LobbyUI
+from lobby import (LobbyUI, STAGE_ONE, STAGE_TWO, PLAY, LOGOUT, QUIT,
+                   RANK_TABS, RANK_PREVIOUS, RANK_NEXT)
 from title_scene import TitleScene
 from market import Market
 from market_preparation import Preparation
 from market_art import SCREEN_W, SCREEN_H
+from game_audio import GameAudio
 
 WINDOW_W, WINDOW_H = 950, 622
 MENU_X, MENU_Y = (WINDOW_W - WIDTH) // 2, (WINDOW_H - HEIGHT) // 2
@@ -52,6 +54,8 @@ class Game:
         self.animate_transitions = animate_transitions
         self.fade_phase = None
         self.fade_time = 0.0
+        self.audio = GameAudio()
+        self.audio.set_scene(self.scene)
         canvas = pico2d.open_canvas.__globals__
         pico2d.SDL_SetWindowSize(canvas['window'], WINDOW_W, WINDOW_H)
         pico2d.SDL_SetWindowPosition(canvas['window'], pico2d.SDL_WINDOWPOS_CENTERED, pico2d.SDL_WINDOWPOS_CENTERED)
@@ -60,7 +64,7 @@ class Game:
         # 첫 화면을 먼저 보여주고 리소스를 준비해 게임 입장 때의 로딩을 없앤다.
         self.draw()
         pico2d.update_canvas()
-        self.market = Market(self.session)
+        self.market = Market(self.session, self.audio.play)
         self.configure_renderer(stage=True)
         self.market.preload()
         self.configure_renderer()
@@ -115,11 +119,12 @@ class Game:
             self.preparation = None
         self.scene = self.pending_scene
         self.pending_scene = None
+        self.audio.set_scene(self.scene)
         if self.scene == 'preparation':
             self.preparation = Preparation()
         if self.scene == 'stage':
             if self.market is None:
-                self.market = Market(self.session)
+                self.market = Market(self.session, self.audio.play)
             results = tuple(self.preparation.results) if self.preparation is not None and self.preparation.done else ()
             self.market.reset(charges=self.preparation.reward if results else 1, preparation_results=results)
             self.preparation = None
@@ -148,7 +153,11 @@ class Game:
             if self.pending_scene is not None or self.fade_phase is not None or not self.running:
                 continue
             if self.scene == 'preparation':
+                before = len(self.preparation.results)
                 self.request_scene(self.preparation.handle(event))
+                if len(self.preparation.results) > before:
+                    self.audio.play('preparation_success' if self.preparation.results[-1]
+                                    else 'preparation_failure')
                 continue
             if self.scene == 'stage':
                 self.request_scene(self.market.handle(event))
@@ -163,6 +172,7 @@ class Game:
                             self.nickname_ui.value = self.nickname_ui.value[:-1]
                             self.nickname_ui.error = ""
                     elif key in (pico2d.SDLK_RETURN, pico2d.SDLK_KP_ENTER):
+                        self.audio.play('click')
                         self.confirm_nickname()
                     elif key == pico2d.SDLK_TAB:
                         self.nickname_ui.focus(True)
@@ -177,18 +187,29 @@ class Game:
                 x, y = self.menu_position(event.button.x, event.button.y)
                 if self.scene == "title":
                     if abs(x - BUTTON_X) <= BUTTON_WIDTH / 2 and abs(y - BUTTON_Y) <= BUTTON_HEIGHT / 2:
+                        self.audio.play('click')
                         self.request_scene("nickname")
                 elif self.scene == "nickname":
                     if inside(x, y, BACK):
+                        self.audio.play('click')
                         self.request_scene("title")
                     elif inside(x, y, CONFIRM):
+                        self.audio.play('click')
                         self.confirm_nickname()
                     else:
                         self.nickname_ui.focus(inside(x, y, FIELD))
                 elif self.scene == "lobby":
-                    self.request_scene(self.lobby.click(x, y))
+                    destination = self.lobby.click(x, y)
+                    if (destination or any(inside(x, y, rect) for rect in
+                                           (STAGE_ONE, STAGE_TWO, PLAY, LOGOUT, QUIT,
+                                            RANK_PREVIOUS, RANK_NEXT, *RANK_TABS.values()))):
+                        self.audio.play('click')
+                    self.request_scene(destination)
                 elif self.scene in ("stage", "ending"):
-                    self.request_scene(self.lobby.preview_click(x, y, self.scene == "ending"))
+                    destination = self.lobby.preview_click(x, y, self.scene == "ending")
+                    if destination:
+                        self.audio.play('click')
+                    self.request_scene(destination)
         if self.running:
             self.apply_transition()
 
@@ -261,6 +282,7 @@ class Game:
 
 def main():
     pico2d.open_canvas(WIDTH, HEIGHT)
+    game = None
     try:
         game = Game()
         previous_time = perf_counter()
@@ -276,6 +298,8 @@ def main():
             pico2d.update_canvas()
             pico2d.delay(0.01)
     finally:
+        if game is not None:
+            game.audio.stop()
         pico2d.SDL_StopTextInput()
         pico2d.close_canvas()
 
