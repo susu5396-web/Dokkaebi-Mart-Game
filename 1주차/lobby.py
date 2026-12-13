@@ -32,8 +32,8 @@ def native_hitbox(cx, cy, width, height):
             width * WIDTH / 950, height * HEIGHT / 622)
 
 
-STAGE_ONE = native_hitbox(211, 302, 145, 254)
-STAGE_TWO = native_hitbox(365, 302, 145, 254)
+STAGE_ONE = native_hitbox(222, 302, 145, 254)
+STAGE_TWO = native_hitbox(376, 302, 145, 254)
 PLAY = native_hitbox(475, 55, 210, 56)
 HEADER_MARKET = (16, 493, 548, 103)
 ACCOUNT_PANEL = (576, 498, 208, 94)
@@ -41,10 +41,10 @@ LOGOUT = native_hitbox(845, 545, 43, 43)
 QUIT = native_hitbox(904, 545, 43, 43)
 PREVIEW = (594, 60, 176, 26)
 RETURN = (270, 142, 260, 48)
-RANK_TABS = {1: native_hitbox(652, 431, 94, 36),
-             2: native_hitbox(753, 431, 94, 36)}
-RANK_PREVIOUS = native_hitbox(665, 112, 36, 26)
-RANK_NEXT = native_hitbox(731, 112, 36, 26)
+RANK_TABS = {1: native_hitbox(648, 431, 94, 36),
+             2: native_hitbox(749, 431, 94, 36)}
+RANK_PREVIOUS = native_hitbox(661, 112, 36, 26)
+RANK_NEXT = native_hitbox(727, 112, 36, 26)
 RANK_PAGE_SIZE = 8
 
 CREAM = (255, 251, 237)
@@ -90,8 +90,6 @@ class LobbyUI:
         self.start_button = load_ui_image(menu_dir / 'nickname_back_blank.png')
         start_dir = Path(__file__).resolve().parent / 'start assets'
         self.wagon_background = load_ui_image(start_dir / 'start-scene-bg-market.png')
-        self.wagon_sign = load_ui_image(start_dir / 'start-title-plaque.png')
-        self.wagon_logo = load_ui_image(start_dir / 'start-title.png')
         self.wagon_lock = load_ui_image(LOBBY_ASSET_DIR / 'lock_icon.png')
         layer_dir = menu_dir / 'layers'
         self.layers = {
@@ -242,30 +240,27 @@ class LobbyUI:
 
     def draw_wagon_lobby(self, mouse):
         self.wagon_background.draw(475, 289, 950, 622)
-        # The title uses these exact two assets with the plaque/logo ratio below.
-        self.wagon_sign.draw(145, 550, 265, 135)
-        self.wagon_logo.draw(145, 541, 295, 91)
 
         # 카드·도깨비·선택 테두리는 각각 독립적으로 그려 상태 변화가 판 크기에 영향을 주지 않는다.
         card = self.wagon_layers['wagon_stage_card']
-        for x in (211, 365):
+        for x in (222, 376):
             # Only the parchment interior is visible through the frame's own arches.
             card.clip_draw(105, 388, 695, 1040, x, 302, 134, 244)
         if self.session.selected_stage in (1, 2):
-            selected_x = 211 if self.session.selected_stage == 1 else 365
+            selected_x = 222 if self.session.selected_stage == 1 else 376
             self.wagon_layers['wagon_stage_selected'].draw(selected_x, 302, 149, 258)
-        self.wagon_layers['wagon_stage_frame'].draw(286, 310, 430, 430)
-        self.layers['dokkaebi_green'].draw(211, 320, 124, 113)
-        for x in (341, 389):
+        self.wagon_layers['wagon_stage_frame'].draw(297, 310, 430, 430)
+        self.layers['dokkaebi_green'].draw(222, 320, 124, 113)
+        for x in (352, 400):
             name = 'dokkaebi_green' if self.session.stage2_unlocked else 'dokkaebi_grey'
             self.layers[name].draw(x, 320, 66, 62)
         if not self.session.stage2_unlocked:
-            self.wagon_lock.draw(365, 266, 42, 46)
-        self.wagon_text('1단계', 211, 213, 20)
-        self.wagon_text('2단계', 365, 213, 20)
+            self.wagon_lock.draw(376, 266, 42, 46)
+        self.wagon_text('1단계', 222, 213, 20)
+        self.wagon_text('2단계', 376, 213, 20)
 
-        self.wagon_layers['wagon_ranking'].draw(702, 310, 340, 442)
-        for stage, x in ((1, 652), (2, 753)):
+        self.wagon_layers['wagon_ranking'].draw(698, 310, 340, 442)
+        for stage, x in ((1, 648), (2, 749)):
             if stage == self.ranking_stage:
                 self.layers['logout'].draw(x, 431, 99, 38)
             self.wagon_text(f'{stage}단계', x, 424, 17)
@@ -273,15 +268,15 @@ class LobbyUI:
         start = self.ranking_page * RANK_PAGE_SIZE
         for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE]):
             y = 393 - index * 29
-            self.wagon_text(name, 672, y, 15, max_width=130)
-            self.wagon_text(format_grade(result), 780, y, 13, max_width=75)
+            self.wagon_text(name, 668, y, 15, max_width=130)
+            self.wagon_text(format_grade(result), 776, y, 13, max_width=75)
         if not rows:
-            self.wagon_text('아직 완료 기록이 없어요', 702, 292, 17)
+            self.wagon_text('아직 완료 기록이 없어요', 698, 292, 17)
         pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
         if pages > 1:
-            self.wagon_text('<', 665, 112, 15)
-            self.wagon_text(f'{self.ranking_page + 1}/{pages}', 702, 112, 14)
-            self.wagon_text('>', 731, 112, 15)
+            self.wagon_text('<', 661, 112, 15)
+            self.wagon_text(f'{self.ranking_page + 1}/{pages}', 698, 112, 14)
+            self.wagon_text('>', 727, 112, 15)
 
         self.logout_icon.draw(845, 545, 43, 43)
         self.quit_icon.draw(904, 545, 43, 43)
