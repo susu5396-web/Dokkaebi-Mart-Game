@@ -349,11 +349,11 @@ class LobbyUI:
         self.draw_layer('ranking', (875, 228, 1390, 812))
         self.draw_layer('dokkaebi_green', (295, 400, 510, 595))
         if self.session.stage2_unlocked:
-            self.draw_layer('dokkaebi_green', (557, 438, 681, 550))
-            self.draw_layer('dokkaebi_green', (690, 438, 814, 550))
+            self.draw_layer('dokkaebi_green', (570, 438, 694, 550))
+            self.draw_layer('dokkaebi_green', (702, 438, 826, 550))
         else:
-            self.draw_layer('dokkaebi_grey', (560, 430, 690, 555))
-            self.draw_layer('dokkaebi_grey', (690, 430, 820, 555))
+            self.draw_layer('dokkaebi_grey', (568, 430, 698, 555))
+            self.draw_layer('dokkaebi_grey', (698, 430, 828, 555))
         self.draw_layer('ready_button', (505, 820, 1045, 968), self.play_scale)
         self.draw_layer('logout', (1265, 38, 1395, 122))
         self.draw_layer('quit', (1388, 38, 1504, 122))
@@ -364,7 +364,7 @@ class LobbyUI:
         # Centres measured from the blank plaques in stage_unselected.png.
         stage_header_x = 542
         stage_header_y = 277
-        card_y, item_y, choice_y = 375, 632, 692
+        card_y, item_y, choice_y = 375, 650, 708
         first_card_x, second_card_x = 404, 698
         self.source_text('오늘의 장보기 준비', 768, 177, 18, dark)
         self.source_text('스테이지 선택', stage_header_x, stage_header_y + 7, 20, dark)
@@ -399,8 +399,9 @@ class LobbyUI:
         self.source_text(format_grade(best) if best is not None else '미완료',
                          1237, 716, 12, brown, width=145)
         self.source_text('준비완료', 775, 890, round(30 * self.play_scale), dark)
-        self.source_text('로그아웃', 1332, 80, 13, dark)
-        self.source_text('종료', 1447, 80, 13, dark)
+        # The two PNGs have unequal transparent padding; use their visible centres.
+        self.source_text('로그아웃', 1336, 88, 13, dark)
+        self.source_text('종료', 1442, 88, 13, dark)
         if rows:
             start = self.ranking_page * RANK_PAGE_SIZE
             for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
