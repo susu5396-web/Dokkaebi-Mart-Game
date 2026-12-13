@@ -14,7 +14,6 @@ BLUE = (66, 115, 180)
 MUTED = (105, 118, 138)
 FIELD = (210, 305, 380, 80)
 CONFIRM = (305, 55, 190, 85)
-BACK = (18, 15, 135, 75)
 
 
 def load_ui_image(path):
@@ -58,7 +57,8 @@ class NicknameUI:
         self.font = pico2d.load_font(str(FONT_PATH), 27)
         self.small = pico2d.load_font(str(FONT_PATH), 17)
         self.confirm_font = pico2d.load_font(str(FONT_PATH), 26)
-        self.back_font = pico2d.load_font(str(FONT_PATH), 19)
+        self.heading_font = pico2d.load_font(str(FONT_PATH), 29)
+        self.hint_font = pico2d.load_font(str(FONT_PATH), 20)
         self.value = ""
         self.composition = ""
         self.error = ""
@@ -71,10 +71,9 @@ class NicknameUI:
         self.ground_shadow = load_ui_image(start / 'start-ground-shadow.png')
         self.sign = load_ui_image(start / 'start-title-plaque.png')
         self.logo = load_ui_image(start / 'start-title.png')
-        self.body = load_ui_image(menu / 'nickname_wagon_body.png')
+        self.body = load_ui_image(menu / 'nickname_wagon_body_blank.png')
         self.wheel = load_ui_image(menu / 'nickname_wheel.png')
         self.confirm_button = load_ui_image(menu / 'nickname_confirm_blank.png')
-        self.back_button = load_ui_image(menu / 'nickname_back_blank.png')
         self.arrival = 0.0
 
     def enter(self):
@@ -129,18 +128,16 @@ class NicknameUI:
         for offset in (-190, 190):
             self.wheel.rotate_draw(wheel_angle, wagon_x + offset, 188, 94, 94)
         self.confirm_button.draw(475, 95, 220, 75)
-        self.back_button.draw(90, 48, 145, 73)
+        heading = '어떻게 불러드릴까요?'
+        hint = '최대 12자'
+        self.heading_font.draw(wagon_x - text_width(self.heading_font, heading) / 2,
+                               427, heading, (255, 240, 204))
+        self.hint_font.draw(wagon_x - text_width(self.hint_font, hint) / 2,
+                            272, hint, (255, 240, 204))
         dark = (65, 38, 25)
         confirm_label = '확인'
         self.confirm_font.draw(475 - text_width(self.confirm_font, confirm_label) / 2,
-                               86, confirm_label, dark)
-        back_label = '뒤로'
-        self.back_font.draw(99 - text_width(self.back_font, back_label) / 2,
-                            41, back_label, (21, 77, 73))
-        renderer = pico2d.open_canvas.__globals__['renderer']
-        pico2d.SDL_SetRenderDrawColor(renderer, 21, 77, 73, 255)
-        pico2d.SDL_RenderDrawLine(renderer, 58, 544, 49, 552)
-        pico2d.SDL_RenderDrawLine(renderer, 49, 552, 58, 560)
+                               95, confirm_label, dark)
         display = self.value + self.composition
         start_x = wagon_x - text_width(self.font, display) / 2
         self.font.draw(start_x, 336, display, (45, 36, 26))

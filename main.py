@@ -14,7 +14,7 @@ from settings import (
     HOVER_SCALE, DEVELOPMENT_MODE,
 )
 from session import Session
-from ui import NicknameUI, inside, FIELD, CONFIRM, BACK
+from ui import NicknameUI, inside, FIELD, CONFIRM
 from lobby import LobbyUI
 from title_scene import TitleScene
 from market import Market
@@ -179,9 +179,7 @@ class Game:
                     if abs(x - BUTTON_X) <= BUTTON_WIDTH / 2 and abs(y - BUTTON_Y) <= BUTTON_HEIGHT / 2:
                         self.request_scene("nickname")
                 elif self.scene == "nickname":
-                    if inside(x, y, BACK):
-                        self.request_scene("title")
-                    elif inside(x, y, CONFIRM):
+                    if inside(x, y, CONFIRM):
                         self.confirm_nickname()
                     else:
                         self.nickname_ui.focus(inside(x, y, FIELD))
