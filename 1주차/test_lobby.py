@@ -118,9 +118,10 @@ class LobbyFlowTests(unittest.TestCase):
 
     def test_play_requires_selection_and_return_preserves_nickname(self):
         self.enter_lobby()
-        self.game.handle_events([click(PLAY)])
-        self.assertEqual(self.game.scene, "lobby")
         for _ in range(3):
+            self.assertIsNone(self.game.session.selected_stage)
+            self.game.handle_events([click(PLAY)])
+            self.assertEqual(self.game.scene, "lobby")
             self.game.handle_events([click(STAGE_ONE), click(PLAY)])
             self.assertEqual(self.game.scene, "preparation")
             self.assertEqual(self.game.session.selected_stage, 1)

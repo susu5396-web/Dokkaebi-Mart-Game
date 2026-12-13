@@ -12,9 +12,9 @@ from ui_theme import paper, rounded, tape, PAPER, MINT, TEAL, BORDER, BACKGROUND
 NAVY = (25, 48, 88)
 BLUE = (66, 115, 180)
 MUTED = (105, 118, 138)
-FIELD = (122, 215, 555, 76)
-CONFIRM = (353, 108, 273, 70)
-BACK = (171, 108, 165, 70)
+FIELD = (210, 305, 380, 80)
+CONFIRM = (315, 80, 170, 60)
+BACK = (18, 15, 135, 75)
 
 
 def load_ui_image(path):
@@ -55,13 +55,31 @@ class NicknameUI:
     def __init__(self):
         font_dir = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
         self.title_font = pico2d.load_font(str(FONT_PATH), 42)
-        self.font = pico2d.load_font(str(FONT_PATH), 28)
+        self.font = pico2d.load_font(str(FONT_PATH), 27)
         self.small = pico2d.load_font(str(FONT_PATH), 17)
         self.value = ""
         self.composition = ""
         self.error = ""
         self.saved_name = ""
         self.focused = False
+        root = Path(__file__).resolve().parents[1]
+        start = root / '1주차' / 'start assets'
+        menu = root / 'assets' / 'menu'
+        self.background = load_ui_image(start / 'start-scene-bg-market.png')
+        self.ground_shadow = load_ui_image(start / 'start-ground-shadow.png')
+        self.sign = load_ui_image(start / 'start-title-plaque.png')
+        self.logo = load_ui_image(start / 'start-title.png')
+        self.body = load_ui_image(menu / 'nickname_wagon_body.png')
+        self.wheel = load_ui_image(menu / 'nickname_wheel.png')
+        self.confirm_button = load_ui_image(menu / 'nickname_confirm.png')
+        self.back_button = load_ui_image(menu / 'nickname_back.png')
+        self.arrival = 0.0
+
+    def enter(self):
+        self.arrival = 0.0
+
+    def update(self, dt):
+        self.arrival = min(1.0, self.arrival + min(dt, 0.05) / 1.35)
 
     def focus(self, enabled):
         self.focused = enabled
@@ -70,9 +88,10 @@ class NicknameUI:
             pico2d.SDL_StartTextInput()
             width, height = ctypes.c_int(), ctypes.c_int()
             pico2d.SDL_GetWindowSize(pico2d.open_canvas.__globals__['window'], ctypes.byref(width), ctypes.byref(height))
-            rect = pico2d.SDL_Rect(FIELD[0] + (width.value - WIDTH) // 2,
-                                  HEIGHT - FIELD[1] - FIELD[3] + (height.value - HEIGHT) // 2,
-                                  FIELD[2], FIELD[3])
+            rect = pico2d.SDL_Rect(round(FIELD[0] * width.value / WIDTH),
+                                  round((HEIGHT - FIELD[1] - FIELD[3]) * height.value / HEIGHT),
+                                  round(FIELD[2] * width.value / WIDTH),
+                                  round(FIELD[3] * height.value / HEIGHT))
             pico2d.SDL_SetTextInputRect(ctypes.byref(rect))
         else:
             pico2d.SDL_StopTextInput()
@@ -96,38 +115,28 @@ class NicknameUI:
         self.focus(False)
 
     def draw(self, x, y):
-        # 입력·클릭 영역을 유지하고 회원증 모양으로 구성한다.
-        rounded((0, 0, WIDTH, HEIGHT), BACKGROUND, 0)
-        for left in range(20, WIDTH, 80):
-            rounded((left, 0, 2, HEIGHT), (224, 232, 207), 0)
-        paper((67, 62, 666, 490), decorated=True)
-        rounded((310, 78, 180, 28), MINT, 12)
-        centered(self.small, 'DOKKAEBI MART', 508, TEAL)
-        centered(self.title_font, '도깨비 마트 회원증', 451, NAVY)
-        centered(self.small, '장보기를 시작할 이름을 알려주세요', 405, MUTED)
-        self.small.draw(132, 321, '닉네임', TEAL)
-        rounded((FIELD[0], HEIGHT - FIELD[1] - FIELD[3], FIELD[2], FIELD[3]),
-                TEAL if self.focused else BORDER, 12)
-        rounded((FIELD[0] + 2, HEIGHT - FIELD[1] - FIELD[3] + 2, FIELD[2] - 4, FIELD[3] - 4),
-                (255, 254, 248), 10)
+        self.background.draw(475, HEIGHT - 622 / 2, 950, 622)
+        self.ground_shadow.draw(475, HEIGHT - 622 / 2, 950, 622)
+        self.sign.draw(145, 505, 255, 130)
+        self.logo.draw(145, 498, 290, 90)
+        t = self.arrival
+        travel = 1 - (1 - t) ** 3
+        wagon_x = 1140 - 665 * travel
+        wheel_angle = -(1140 - wagon_x) / 47
+        for offset in (-190, 190):
+            self.wheel.rotate_draw(wheel_angle, wagon_x + offset, 188, 94, 94)
+        self.body.draw(wagon_x, 345, 650, 390)
+        self.confirm_button.draw(475, 95, 320, 107)
+        self.back_button.draw(90, 48, 145, 73)
         display = self.value + self.composition
-        self.font.draw(153, 254, display or '이름을 입력하세요', NAVY if display else MUTED)
-        end_x = 153 + text_width(self.font, display)
+        start_x = wagon_x - text_width(self.font, display) / 2
+        self.font.draw(start_x, 336, display, (45, 36, 26))
+        end_x = start_x + text_width(self.font, display)
         if self.composition:
-            start_x = 153 + text_width(self.font, self.value)
-            rounded_box((start_x, 235, max(2, end_x - start_x), 2), TEAL, 0)
+            composition_x = start_x + text_width(self.font, self.value)
+            rounded_box((composition_x, 327, max(2, end_x - composition_x), 2), (38, 92, 95), 0)
         if self.focused and perf_counter() % 1 < .5:
-            rounded_box((end_x + 3, 237, 2, 30), TEAL, 0)
-        self.small.draw(131, 199, '한글 / 영문 / 숫자 · 최대 12자', MUTED)
-        self.small.draw(620, 199, f'{len(self.value)} / 12', MUTED)
+            rounded_box((end_x + 3, 333, 2, 28), (38, 92, 95), 0)
         if self.error:
-            centered(self.small, self.error, 178, (177, 65, 56))
-        for rect, label, primary in ((BACK, '돌아가기', False), (CONFIRM, '회원증 발급', True)):
-            left, bottom, width, height = rect
-            hovered = inside(x, y, rect)
-            rounded((left, HEIGHT - bottom - height + 3, width, height), BORDER, 14)
-            fill = (68, 116, 105) if primary and hovered else (97, 145, 123) if primary else MINT if hovered else PAPER
-            rounded((left, HEIGHT - bottom - height, width, height), fill, 14)
-            self.font.draw(left + (width - text_width(self.font, label)) / 2,
-                           bottom + height / 2, label, (255, 255, 245) if primary else NAVY)
-        centered(self.small, '오늘도 즐거운 장보기!', 72, TEAL)
+            self.small.draw(475 - text_width(self.small, self.error) / 2, 149,
+                            self.error, (255, 235, 210))

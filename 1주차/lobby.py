@@ -1,5 +1,7 @@
 """개별 PNG를 조합하는 로비와 스테이지·엔딩 미리보기 화면."""
 import json
+from math import sin
+from pathlib import Path
 import pico2d
 
 from settings import (
@@ -23,18 +25,18 @@ def rounded_box(rect, color, radius=14):
     base_rounded_box(screen_rect(rect), color, radius)
 
 
-STAGE_ONE = (32, 122, 211, 230)
-STAGE_TWO = (255, 122, 211, 230)
-PLAY = (250, 40, 300, 48)
+STAGE_ONE = (135, 164, 139, 220)
+STAGE_TWO = (286, 164, 135, 220)
+PLAY = (270, 35, 260, 72)
 HEADER_MARKET = (16, 493, 548, 103)
 ACCOUNT_PANEL = (576, 498, 208, 94)
-LOGOUT = (588, 509, 100, 28)
-QUIT = (697, 509, 74, 28)
+LOGOUT = (660, 538, 58, 33)
+QUIT = (722, 538, 49, 33)
 PREVIEW = (594, 60, 176, 26)
 RETURN = (270, 142, 260, 48)
-RANK_TABS = {1: (506, 374, 130, 36), 2: (640, 374, 130, 36)}
-RANK_PREVIOUS = (516, 164, 48, 24)
-RANK_NEXT = (718, 164, 48, 24)
+RANK_TABS = {1: (500, 373, 87, 28), 2: (587, 373, 88, 28)}
+RANK_PREVIOUS = (501, 185, 30, 25)
+RANK_NEXT = (664, 185, 30, 25)
 RANK_PAGE_SIZE = 4
 
 CREAM = (255, 251, 237)
@@ -59,6 +61,8 @@ class LobbyUI:
         self.message = ""
         self.ranking_stage = 1
         self.ranking_page = 0
+        self.time = 0.0
+        self.play_scale = 1.0
         self.images = {}
         self.bounds = json.loads((LOBBY_ASSET_DIR / "bounds.json").read_text(encoding="utf-8"))
         for name in self.bounds:
@@ -66,6 +70,26 @@ class LobbyUI:
         self.fonts = {
             size: pico2d.load_font(str(FONT_PATH), size)
             for size in range(12, 37)
+        }
+        art_font_path = Path(r'C:\Windows\Fonts\HANBatangB.ttf')
+        if not art_font_path.exists():
+            art_font_path = FONT_PATH
+        self.art_fonts = {
+            size: pico2d.load_font(str(art_font_path), size)
+            for size in range(12, 37)
+        }
+        menu_dir = Path(__file__).resolve().parents[1] / 'assets' / 'menu'
+        layer_dir = menu_dir / 'layers'
+        self.layers = {
+            name: load_ui_image(layer_dir / (name + '.png'))
+            for name in ('background', 'banner', 'stage_unselected',
+                         'stage_unselected_unlocked', 'stage_selected_1',
+                         'stage_selected_1_unlocked',
+                         'stage_selected_2', 'ranking', 'ready_button',
+                         'logout', 'quit', 'dokkaebi_green', 'dokkaebi_grey',
+                         'curtain_left', 'curtain_right', 'rank_empty_icon',
+                         'lantern_glow', 'stage_accent_1', 'stage_accent_2',
+                         'stage_unlocked_button')
         }
 
     def art(self, name, rect, stretch=False, silhouette=False, tint=None):
@@ -163,10 +187,10 @@ class LobbyUI:
             if not self.session.choose_stage(2):
                 self.message = "1단계를 완료하면 선택할 수 있습니다."
             else:
-                self.message = "2단계를 선택했습니다."
+                self.message = ""
         elif inside(x, y, STAGE_ONE):
             self.session.choose_stage(1)
-            self.message = "1단계 선택 완료! 게임 시작을 눌러 주세요."
+            self.message = ""
         elif inside(x, y, PLAY):
             if self.session.selected_stage is None:
                 self.message = "먼저 플레이할 스테이지를 선택해 주세요."
@@ -179,106 +203,146 @@ class LobbyUI:
         return None
 
     def draw(self, mouse):
-        rounded_box((0, 0, WIDTH, HEIGHT), LOBBY_BACKGROUND, 0)
-        self.art("market_banner", HEADER_MARKET, stretch=True)
-        panel(ACCOUNT_PANEL)
-        self.text("닉네임", 590, 577, 12, LOBBY_MUTED)
-        self.text(self.session.nickname, 590, 554, 20, max_width=180)
-        self.button(LOGOUT, "로그아웃", mouse, size=14)
-        self.button(QUIT, "종료", mouse, size=14)
+        self.draw_concept(mouse)
 
-        panel((16, 423, 768, 65), (235, 244, 229))
-        rounded_box((31, 437, 5, 37), TEAL, 2)
-        self.text("오늘의 장보기 준비", 48, 466, 19, TEAL)
-        self.text("바늘 맞추기 4회 · 기본 1개 + 성공 보너스 = 바람떡 최대 5개", 48, 442, 13)
-        rounded_box((530, 434, 237, 43), CREAM, 9)
-        self.text("Space  도깨비 퇴치 · 상품 회수", 649, 462, 13, TEAL, center=True)
-        self.text("E  매대 확인     Shift  달리기", 649, 442, 12, LOBBY_MUTED, center=True)
+    def update(self, dt, mouse):
+        self.time += min(dt, 0.05)
+        target = 1.08 if inside(*mouse, PLAY) else 1.0
+        self.play_scale += (target - self.play_scale) * min(1.0, dt * 16)
 
-        panel((16, 112, 470, 295))
-        self.art("cart_icon", (33, 366, 32, 29))
-        self.text("스테이지 선택", 76, 380, 24)
-        rounded_box((34, 361, 434, 2), (209, 223, 215), 0)
-        for stage, rect in ((1, STAGE_ONE), (2, STAGE_TWO)):
-            unlocked = stage == 1 or self.session.stage2_unlocked
-            selected = self.session.selected_stage == stage
-            hovered = unlocked and inside(*mouse, rect)
-            fill = (232, 245, 233) if selected else (245, 249, 240) if unlocked else (233, 234, 225)
-            panel(rect, fill, TEAL if selected or hovered else BORDER, radius=15)
-            x, y, w, h = rect
-            rounded_box((x + 12, y + h - 9, w - 24, 4), TEAL if selected else GOLD if unlocked else BORDER, 2)
-        self.text("STAGE 1", 137, 328, 24, center=True)
-        self.text("STAGE 2", 360, 328, 24, (104, 108, 114), center=True)
-        self.art("badge", (77, 291, 120, 24), stretch=True)
-        self.text("도깨비 1마리", 137, 303, 16, center=True)
-        self.text("도깨비 2마리", 360, 303, 16, LOBBY_MUTED, center=True)
-        self.art("dokkaebi_clean", (72, 171, 130, 126))
-        self.art("dokkaebi_clean", (281, 192, 95, 86), silhouette=not self.session.stage2_unlocked)
-        self.art("dokkaebi_clean", (346, 192, 95, 86), silhouette=not self.session.stage2_unlocked)
-        if not self.session.stage2_unlocked:
-            self.art("lock_icon", (320, 188, 83, 100))
-        self.art("badge", (63, 145, 148, 25), stretch=True)
-        selected = self.session.selected_stage == 1
-        self.text("선택 완료" if selected else "선택 가능", 137, 157, 16, BLUE, center=True)
-        stage_two_label = ('선택 완료' if self.session.selected_stage == 2 else '선택 가능') if self.session.stage2_unlocked else '1스테이지 완료 시 해금'
-        self.text(stage_two_label, 360, 157, 14, BLUE if self.session.stage2_unlocked else LOBBY_MUTED, center=True)
+    def draw_layer(self, name, box, scale=1.0):
+        left, top, right, bottom = box
+        self.layers[name].draw(
+            (left + right) * 950 / 3100,
+            600 - (top + bottom) * 622 / 2028,
+            round((right - left) * 950 / 1550 * scale),
+            round((bottom - top) * 622 / 1014 * scale),
+        )
 
-        self.draw_ranking(mouse)
+    def draw_flag(self, name, box):
+        """Wave the fabric in narrow strips while keeping its left edge fixed."""
+        left, top, right, bottom = box
+        image = self.layers[name]
+        segments = 28
+        target_x = left * 950 / 1550
+        target_y = 600 - (top + bottom) * 622 / 2028
+        target_w = (right - left) * 950 / 1550
+        target_h = (bottom - top) * 622 / 1014
+        for index in range(segments):
+            start = index / segments
+            end = (index + 1) / segments
+            middle = (start + end) / 2
+            source_left = round(start * image.w)
+            source_right = round(end * image.w)
+            source_w = max(1, source_right - source_left)
+            distance = 1 - middle if name == 'curtain_right' else middle
+            wave = distance * distance
+            horizontal = sin(self.time * 1.9 + distance * 4.5) * 5 * wave
+            vertical = sin(self.time * 2.1 + distance * 5.2) * 4 * wave
+            image.clip_draw(source_left, 0, source_w, image.h,
+                            target_x + middle * target_w + horizontal,
+                            target_y + vertical,
+                            round(target_w / segments + 1), round(target_h))
 
-        self.text(self.message or f"{self.session.nickname}님, 도깨비 마트에 오신 것을 환영합니다.",
-                  400, 100, 13, BLUE, center=True, max_width=760)
-        self.button(PLAY, "게임 시작", mouse, primary=True,
-                    enabled=self.session.selected_stage is not None, size=24)
-        if self.development_mode:
-            self.button(PREVIEW, "엔딩 미리보기", mouse, size=13)
-        self.text(self.session.records.error or "최고 기록은 이 PC에 저장됩니다. 로그아웃하거나 게임을 종료해도 유지됩니다.",
-                  400, 21, 12, LOBBY_MUTED, center=True, max_width=760)
+    def source_text(self, label, x, y, size, color=NAVY, width=None):
+        font = self.art_fonts[min(36, size)]
+        max_width = width * 950 / 1550 if width else None
+        if max_width:
+            for candidate in sorted((s for s in self.art_fonts if s <= size), reverse=True):
+                font = self.art_fonts[candidate]
+                if text_width(font, label) <= max_width:
+                    break
+        screen_x = x * 950 / 1550
+        font.draw(screen_x - text_width(font, label) / 2,
+                  600 - y * 622 / 1014, label, color)
 
-    def draw_ranking(self, mouse):
-        border = BORDER
-        # 뒤쪽 인덱스를 먼저 그리고 선택한 탭을 앞쪽 종이에 연결한다.
-        for stage, rect in RANK_TABS.items():
-            rounded_box(rect, border, 8)
-            x, y, w, h = rect
-            rounded_box((x + 2, y + 2, w - 4, h - 4),
-                        LOBBY_PANEL if stage == self.ranking_stage else LOBBY_STAGE, 7)
-        panel((498, 112, 286, 266), LOBBY_PANEL, border, radius=12)
-        x, y, w, h = RANK_TABS[self.ranking_stage]
-        rounded_box((x + 2, 371, w - 4, 10), LOBBY_PANEL, 0)
-        for stage, rect in RANK_TABS.items():
-            self.text(f'스테이지 {stage}', rect[0] + rect[2] / 2, 393, 16,
-                      BLUE if stage == self.ranking_stage else LOBBY_MUTED, center=True)
-        self.art('crown_icon', (516, 338, 26, 24))
-        self.text('장보기 등급 랭킹', 550, 351, 20, max_width=220)
-        self.text('등급 > 점수 > 정확도 > 시간', 641, 327, 12, LOBBY_MUTED, center=True)
-        self.art('badge', (512, 294, 258, 25), stretch=True)
-        self.text('순위', 535, 307, 12, center=True)
-        self.text('닉네임', 615, 307, 12, center=True)
-        self.text('등급 / 점수', 722, 307, 12, center=True)
+    def draw_concept(self, mouse):
         rows = self.session.records.ranking(self.ranking_stage)
-        pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
-        self.ranking_page = min(self.ranking_page, pages - 1)
-        start = self.ranking_page * RANK_PAGE_SIZE
-        for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
-            cy = 280 - (index - start) * 27
-            color = BLUE if name == self.session.nickname else NAVY
-            if name == self.session.nickname or (index - start) % 2 == 0:
-                rounded_box((512, cy - 12, 258, 24),
-                            (224, 239, 228) if name == self.session.nickname else (245, 240, 222), 5)
-            rank = next(i + 1 for i, row in enumerate(rows) if rank_key(row[1]) == rank_key(result))
-            self.text(str(rank), 535, cy, 14, color, center=True, max_width=38)
-            self.text(name, 615, cy, 14, color, center=True, max_width=100)
-            self.text(format_grade(result), 722, cy, 14, color, center=True)
+        self.draw_layer('background', (0, 0, 1550, 1014))
+        glow = self.layers['lantern_glow']
+        glow.opacify(0.08 + 0.035 * sin(self.time * 4.3)
+                     + 0.018 * sin(self.time * 6.9))
+        self.draw_layer('lantern_glow', (-25, 80, 180, 310))
+        self.draw_layer('lantern_glow', (1380, 75, 1585, 305))
+        glow.opacify(1.0)
+        self.draw_flag('curtain_left', (95, 95, 370, 300))
+        self.draw_flag('curtain_right', (1250, 130, 1475, 330))
+        self.draw_layer('banner', (455, 132, 1080, 230))
+        stage_box = (195, 229, 870, 810)
+        self.draw_layer('stage_unselected', stage_box)
+        if self.session.stage2_unlocked:
+            self.draw_layer('stage_unlocked_button', stage_box)
+        if self.session.selected_stage is not None:
+            self.draw_layer(f'stage_accent_{self.session.selected_stage}', stage_box)
+        self.draw_layer('ranking', (875, 228, 1390, 812))
+        self.draw_layer('dokkaebi_green', (295, 400, 510, 595))
+        if self.session.stage2_unlocked:
+            self.draw_layer('dokkaebi_green', (557, 438, 681, 550))
+            self.draw_layer('dokkaebi_green', (690, 438, 814, 550))
+        else:
+            self.draw_layer('dokkaebi_grey', (560, 430, 690, 555))
+            self.draw_layer('dokkaebi_grey', (690, 430, 820, 555))
+        self.draw_layer('ready_button', (505, 820, 1045, 968), self.play_scale)
+        self.draw_layer('logout', (1265, 38, 1395, 122))
+        self.draw_layer('quit', (1388, 38, 1504, 122))
+        dark = (34, 77, 72)
+        brown = (89, 54, 35)
+        cream = (255, 242, 211)
+        # All stage variants share one outer box. Text follows the plaque centres.
+        stage_header_x = 532
+        stage_header_y = 277
+        card_y, item_y, choice_y = 375, 632, 692
+        self.source_text('오늘의 장보기 준비', 775, 177, 18, dark)
+        self.source_text('스테이지 선택', stage_header_x, stage_header_y + 7, 20, dark)
+        self.source_text('장보기 성공 순위', 1132, 284, 19, dark)
+        self.source_text('1단계', 397, card_y + 2, 16, dark)
+        self.source_text('2단계', 685, card_y + 2, 16, cream)
+        self.source_text('도깨비 1마리', 400, item_y + 2, 15, brown)
+        self.source_text('도깨비 2마리', 686, item_y + 2, 15, brown)
+        self.source_text('선택됨' if self.session.selected_stage == 1 else '선택 가능',
+                         397, choice_y + 2, 14, dark)
+        self.source_text('선택됨' if self.session.selected_stage == 2 else
+                         '선택 가능' if self.session.stage2_unlocked else '1단계 완료 후 해금',
+                         685, choice_y + 2, 13, dark if self.session.stage2_unlocked else cream,
+                         width=205)
+        if self.ranking_stage == 2:
+            rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
+            rounded_box((590, 374, 83, 25), (159, 195, 181), 8)
+        self.source_text('1단계', 1050, 360, 18, dark)
+        self.source_text('2단계', 1228, 360, 18, brown)
+        self.source_text('순위', 962, 415, 15, (255, 243, 220))
+        self.source_text('닉네임', 1090, 415, 15, (255, 243, 220))
+        self.source_text('등급 / 점수', 1260, 415, 15, (255, 243, 220))
         if not rows:
-            self.text('아직 완료 기록이 없어요', 641, 250, 15, LOBBY_MUTED, center=True)
-            self.text('첫 기록에 도전해 보세요!', 641, 222, 13, LOBBY_MUTED, center=True)
-        self.button(RANK_PREVIOUS, '<', mouse, enabled=self.ranking_page > 0, size=13)
-        self.button(RANK_NEXT, '>', mouse, enabled=self.ranking_page < pages - 1, size=13)
-        self.text(f'{self.ranking_page + 1} / {pages}', 641, 177, 12, LOBBY_MUTED, center=True)
-        rounded_box((515, 157, 251, 1), border, 0)
+            icon = self.layers['rank_empty_icon']
+            icon.opacify(0.35)
+            self.draw_layer('rank_empty_icon', (1020, 464, 1240, 610))
+            icon.opacify(1.0)
+            self.source_text('아직 완료 기록이 없어요', 1131, 619, 17, brown)
+        self.source_text('내 최고 기록', 1030, 716, 15, dark)
         best = self.session.records.best(self.ranking_stage, self.session.nickname)
-        self.text('내 최고 기록', 519, 135, 14)
-        self.text(format_grade(best) if best is not None else '미완료', 715, 135, 16, BLUE, center=True)
+        self.source_text(format_grade(best) if best is not None else '미완료',
+                         1237, 716, 12, brown, width=145)
+        self.source_text('준비완료', 775, 890, round(30 * self.play_scale), dark)
+        self.source_text('로그아웃', 1332, 80, 13, dark)
+        self.source_text('종료', 1447, 80, 13, dark)
+        if rows:
+            start = self.ranking_page * RANK_PAGE_SIZE
+            for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
+                y = 475 + (index - start) * 60
+                rank = next(i + 1 for i, row in enumerate(rows) if rank_key(row[1]) == rank_key(result))
+                self.source_text(str(rank), 960, y, 15, brown)
+                self.source_text(name, 1095, y, 15, brown, width=160)
+                self.source_text(format_grade(result), 1260, y, 15, brown, width=150)
+            pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
+            if pages > 1:
+                self.source_text('<', 1000, 680, 15, dark)
+                self.source_text(f'{self.ranking_page + 1} / {pages}', 1150, 680, 13, dark)
+                self.source_text('>', 1310, 680, 15, dark)
+        if self.message:
+            self.source_text(self.message, 775, 811, 16, (255, 248, 220), width=920)
+        if self.development_mode:
+            self.button(PREVIEW, '엔딩 미리보기', mouse, size=13)
 
     def draw_preview(self, mouse, ending=False):
         rounded_box((0, 0, WIDTH, HEIGHT), LOBBY_BACKGROUND, 0)
