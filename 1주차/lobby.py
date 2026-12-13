@@ -291,6 +291,15 @@ class LobbyUI:
             round((bottom - top) * 622 / 1014 * scale),
         )
 
+    def draw_selected_stage_card(self, stage):
+        """원래 판의 명패·카드 중심에 선택 테두리만 겹친다."""
+        if stage == 1:
+            self.layers['stage_selected_1'].clip_draw(
+                55, 51, 295, 420, 404 * 950 / 1550, 263, 181, 257)
+        else:
+            self.layers['stage_selected_2'].clip_draw(
+                580, 85, 560, 760, 698 * 950 / 1550, 259, 190, 254)
+
     def draw_flag(self, name, box):
         """Wave the fabric in narrow strips while keeping its left edge fixed."""
         left, top, right, bottom = box
@@ -341,17 +350,12 @@ class LobbyUI:
         self.draw_flag('curtain_right', (1250, 130, 1475, 330))
         self.draw_layer('banner', (455, 132, 1080, 230))
         stage_box = (195, 229, 870, 810)
-        if self.session.selected_stage == 1:
-            stage_art = ('stage_selected_1_unlocked' if self.session.stage2_unlocked
-                         else 'stage_selected_1')
-        elif self.session.selected_stage == 2:
-            stage_art = 'stage_selected_2'
-        else:
-            stage_art = 'stage_unselected'
-        # 선택 상태마다 같은 판 좌표를 사용해 장식판과 글씨가 뛰지 않게 한다.
-        self.draw_layer(stage_art, stage_box)
-        if self.session.selected_stage is None and self.session.stage2_unlocked:
+        # 판과 명패는 모든 선택 상태에서 같은 에셋·좌표를 사용한다.
+        self.draw_layer('stage_unselected', stage_box)
+        if self.session.stage2_unlocked:
             self.draw_layer('stage_unlocked_button', stage_box)
+        if self.session.selected_stage in (1, 2):
+            self.draw_selected_stage_card(self.session.selected_stage)
         self.draw_layer('ranking', (875, 228, 1390, 812))
         self.draw_layer('dokkaebi_green', (295, 400, 510, 595))
         if self.session.stage2_unlocked:
