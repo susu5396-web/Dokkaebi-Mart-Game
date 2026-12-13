@@ -14,7 +14,7 @@ from settings import (
     HOVER_SCALE, DEVELOPMENT_MODE,
 )
 from session import Session
-from ui import NicknameUI, inside, FIELD, CONFIRM
+from ui import NicknameUI, inside, FIELD, CONFIRM, BACK
 from lobby import LobbyUI
 from title_scene import TitleScene
 from market import Market
@@ -179,7 +179,9 @@ class Game:
                     if abs(x - BUTTON_X) <= BUTTON_WIDTH / 2 and abs(y - BUTTON_Y) <= BUTTON_HEIGHT / 2:
                         self.request_scene("nickname")
                 elif self.scene == "nickname":
-                    if inside(x, y, CONFIRM):
+                    if inside(x, y, BACK):
+                        self.request_scene("title")
+                    elif inside(x, y, CONFIRM):
                         self.confirm_nickname()
                     else:
                         self.nickname_ui.focus(inside(x, y, FIELD))
@@ -193,8 +195,6 @@ class Game:
     def update(self, dt):
         if self.scene == 'title':
             self.title_scene.update(dt)
-        elif self.scene == 'nickname':
-            self.nickname_ui.update(dt)
         if self.fade_phase is not None:
             self.fade_time += dt
             if self.fade_phase == 'out' and self.fade_time >= FADE_OUT:
@@ -219,6 +219,8 @@ class Game:
             self.mouse = self.menu_position(mouse_x.value, mouse_y.value)
         else:
             self.mouse = (-1, -1)
+        if self.scene == 'nickname':
+            self.nickname_ui.update(dt, self.mouse)
         if self.scene == 'lobby':
             self.lobby.update(dt, self.mouse)
         x, y = self.mouse

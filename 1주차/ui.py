@@ -14,6 +14,7 @@ BLUE = (66, 115, 180)
 MUTED = (105, 118, 138)
 FIELD = (210, 305, 380, 80)
 CONFIRM = (305, 55, 190, 85)
+BACK = (16, 12, 120, 72)
 
 
 def load_ui_image(path):
@@ -74,13 +75,19 @@ class NicknameUI:
         self.body = load_ui_image(menu / 'nickname_wagon_body_blank.png')
         self.wheel = load_ui_image(menu / 'nickname_wheel.png')
         self.confirm_button = load_ui_image(menu / 'nickname_confirm_blank.png')
+        self.back_button = load_ui_image(menu / 'nickname_back_blank.png')
+        self.confirm_scale = 1.0
+        self.back_scale = 1.0
         self.arrival = 0.0
 
     def enter(self):
         self.arrival = 0.0
 
-    def update(self, dt):
+    def update(self, dt, mouse=(-1, -1)):
         self.arrival = min(1.0, self.arrival + min(dt, 0.05) / 1.35)
+        easing = min(1.0, dt * 16)
+        self.confirm_scale += ((1.06 if inside(*mouse, CONFIRM) else 1.0) - self.confirm_scale) * easing
+        self.back_scale += ((1.06 if inside(*mouse, BACK) else 1.0) - self.back_scale) * easing
 
     def focus(self, enabled):
         self.focused = enabled
@@ -127,7 +134,8 @@ class NicknameUI:
         self.body.draw(wagon_x, 345, 650, 390)
         for offset in (-190, 190):
             self.wheel.rotate_draw(wheel_angle, wagon_x + offset, 188, 94, 94)
-        self.confirm_button.draw(475, 95, 220, 75)
+        self.confirm_button.draw(475, 95, round(220 * self.confirm_scale), round(75 * self.confirm_scale))
+        self.back_button.draw(90, 48, round(145 * self.back_scale), round(66 * self.back_scale))
         heading = '어떻게 불러드릴까요?'
         hint = '최대 12자'
         self.heading_font.draw(wagon_x - text_width(self.heading_font, heading) / 2,
@@ -138,6 +146,9 @@ class NicknameUI:
         confirm_label = '확인'
         self.confirm_font.draw(475 - text_width(self.confirm_font, confirm_label) / 2,
                                95, confirm_label, dark)
+        back_label = '뒤로'
+        self.hint_font.draw(90 - text_width(self.hint_font, back_label) / 2,
+                            48, back_label, (21, 77, 73))
         display = self.value + self.composition
         start_x = wagon_x - text_width(self.font, display) / 2
         self.font.draw(start_x, 336, display, (45, 36, 26))
