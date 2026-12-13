@@ -78,13 +78,8 @@ class LobbyUI:
             size: pico2d.load_font(str(FONT_PATH), size)
             for size in range(12, 37)
         }
-        art_font_path = Path(r'C:\Windows\Fonts\HANBatangB.ttf')
-        if not art_font_path.exists():
-            art_font_path = FONT_PATH
-        self.art_fonts = {
-            size: pico2d.load_font(str(art_font_path), size)
-            for size in range(12, 37)
-        }
+        # Use the same rounded Korean face as the other game screens.
+        self.art_fonts = self.fonts
         menu_dir = Path(__file__).resolve().parents[1] / 'assets' / 'menu'
         self.start_button = load_ui_image(menu_dir / 'nickname_back_blank.png')
         start_dir = Path(__file__).resolve().parent / 'start assets'
@@ -366,13 +361,14 @@ class LobbyUI:
         brown = (89, 54, 35)
         cream = (255, 242, 211)
         # All stage variants share one outer box. Text follows the plaque centres.
-        stage_header_x = 532
+        # Centres measured from the blank plaques in stage_unselected.png.
+        stage_header_x = 542
         stage_header_y = 277
         card_y, item_y, choice_y = 375, 632, 692
-        first_card_x, second_card_x = 398, 686
-        self.source_text('오늘의 장보기 준비', 775, 177, 18, dark)
+        first_card_x, second_card_x = 404, 698
+        self.source_text('오늘의 장보기 준비', 768, 177, 18, dark)
         self.source_text('스테이지 선택', stage_header_x, stage_header_y + 7, 20, dark)
-        self.source_text('장보기 성공 순위', 1132, 284, 19, dark)
+        self.source_text('장보기 성공 순위', 1148, 284, 19, dark)
         self.source_text('1단계', first_card_x, card_y + 2, 16, dark)
         self.source_text('2단계', second_card_x, card_y + 2, 16, cream)
         self.source_text('도깨비 1마리', first_card_x, item_y + 2, 15, brown)
@@ -386,8 +382,8 @@ class LobbyUI:
         if self.ranking_stage == 2:
             rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
             rounded_box((590, 374, 83, 25), (159, 195, 181), 8)
-        self.source_text('1단계', 1050, 360, 18, dark)
-        self.source_text('2단계', 1228, 360, 18, brown)
+        self.source_text('1단계', 1055, 360, 18, dark)
+        self.source_text('2단계', 1225, 360, 18, brown)
         rank_column_x, name_column_x, score_column_x = 962, 1090, 1260
         self.source_text('순위', rank_column_x, 415, 15, (255, 243, 220))
         self.source_text('닉네임', name_column_x, 415, 15, (255, 243, 220))
