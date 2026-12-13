@@ -32,20 +32,19 @@ def native_hitbox(cx, cy, width, height):
             width * WIDTH / 950, height * HEIGHT / 622)
 
 
-STAGE_ONE = native_hitbox(207, 302, 145, 254)
-STAGE_TWO = native_hitbox(361, 302, 145, 254)
-PLAY = native_hitbox(475, 55, 210, 56)
+STAGE_ONE = (135, 164, 139, 220)
+STAGE_TWO = (286, 164, 135, 220)
+PLAY = (270, 35, 260, 72)
 HEADER_MARKET = (16, 493, 548, 103)
 ACCOUNT_PANEL = (576, 498, 208, 94)
-LOGOUT = native_hitbox(850, 552, 52, 52)
-QUIT = native_hitbox(912, 552, 52, 52)
+LOGOUT = (660, 538, 58, 33)
+QUIT = (722, 538, 49, 33)
 PREVIEW = (594, 60, 176, 26)
 RETURN = (270, 142, 260, 48)
-RANK_TABS = {1: native_hitbox(633, 431, 94, 36),
-             2: native_hitbox(734, 431, 94, 36)}
-RANK_PREVIOUS = native_hitbox(646, 112, 36, 26)
-RANK_NEXT = native_hitbox(712, 112, 36, 26)
-RANK_PAGE_SIZE = 8
+RANK_TABS = {1: (500, 373, 87, 28), 2: (587, 373, 88, 28)}
+RANK_PREVIOUS = (501, 185, 30, 25)
+RANK_NEXT = (664, 185, 30, 25)
+RANK_PAGE_SIZE = 4
 
 CREAM = (255, 251, 237)
 BORDER = (145, 165, 132)
@@ -222,7 +221,7 @@ class LobbyUI:
         return None
 
     def draw(self, mouse):
-        self.draw_wagon_lobby(mouse)
+        self.draw_concept(mouse)
 
     def update(self, dt, mouse):
         self.time += min(dt, 0.05)
@@ -360,8 +359,7 @@ class LobbyUI:
         else:
             self.draw_layer('dokkaebi_grey', (560, 430, 690, 555))
             self.draw_layer('dokkaebi_grey', (690, 430, 820, 555))
-        self.start_button.draw(475, 55, round(210 * self.play_scale),
-                               round(56 * self.play_scale))
+        self.draw_layer('ready_button', (505, 820, 1045, 968), self.play_scale)
         self.draw_layer('logout', (1265, 38, 1395, 122))
         self.draw_layer('quit', (1388, 38, 1504, 122))
         dark = (34, 77, 72)
@@ -371,27 +369,29 @@ class LobbyUI:
         stage_header_x = 532
         stage_header_y = 277
         card_y, item_y, choice_y = 375, 632, 692
+        first_card_x, second_card_x = 398, 686
         self.source_text('오늘의 장보기 준비', 775, 177, 18, dark)
         self.source_text('스테이지 선택', stage_header_x, stage_header_y + 7, 20, dark)
         self.source_text('장보기 성공 순위', 1132, 284, 19, dark)
-        self.source_text('1단계', 397, card_y + 2, 16, dark)
-        self.source_text('2단계', 685, card_y + 2, 16, cream)
-        self.source_text('도깨비 1마리', 400, item_y + 2, 15, brown)
-        self.source_text('도깨비 2마리', 686, item_y + 2, 15, brown)
+        self.source_text('1단계', first_card_x, card_y + 2, 16, dark)
+        self.source_text('2단계', second_card_x, card_y + 2, 16, cream)
+        self.source_text('도깨비 1마리', first_card_x, item_y + 2, 15, brown)
+        self.source_text('도깨비 2마리', second_card_x, item_y + 2, 15, brown)
         self.source_text('선택됨' if self.session.selected_stage == 1 else '선택 가능',
-                         397, choice_y + 2, 14, dark)
+                         first_card_x, choice_y + 2, 14, dark)
         self.source_text('선택됨' if self.session.selected_stage == 2 else
                          '선택 가능' if self.session.stage2_unlocked else '1단계 완료 후 해금',
-                         685, choice_y + 2, 13, dark if self.session.stage2_unlocked else cream,
+                         second_card_x, choice_y + 2, 13, dark if self.session.stage2_unlocked else cream,
                          width=205)
         if self.ranking_stage == 2:
             rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
             rounded_box((590, 374, 83, 25), (159, 195, 181), 8)
         self.source_text('1단계', 1050, 360, 18, dark)
         self.source_text('2단계', 1228, 360, 18, brown)
-        self.source_text('순위', 962, 415, 15, (255, 243, 220))
-        self.source_text('닉네임', 1090, 415, 15, (255, 243, 220))
-        self.source_text('등급 / 점수', 1260, 415, 15, (255, 243, 220))
+        rank_column_x, name_column_x, score_column_x = 962, 1090, 1260
+        self.source_text('순위', rank_column_x, 415, 15, (255, 243, 220))
+        self.source_text('닉네임', name_column_x, 415, 15, (255, 243, 220))
+        self.source_text('등급 / 점수', score_column_x, 415, 15, (255, 243, 220))
         if not rows:
             icon = self.layers['rank_empty_icon']
             icon.opacify(0.35)
@@ -402,9 +402,7 @@ class LobbyUI:
         best = self.session.records.best(self.ranking_stage, self.session.nickname)
         self.source_text(format_grade(best) if best is not None else '미완료',
                          1237, 716, 12, brown, width=145)
-        label = '게임시작'
-        font = self.fonts[27]
-        font.draw(475 - text_width(font, label) / 2, 55, label, (73, 43, 27))
+        self.source_text('준비완료', 775, 890, round(30 * self.play_scale), dark)
         self.source_text('로그아웃', 1332, 80, 13, dark)
         self.source_text('종료', 1447, 80, 13, dark)
         if rows:
@@ -412,9 +410,9 @@ class LobbyUI:
             for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE], start):
                 y = 475 + (index - start) * 60
                 rank = next(i + 1 for i, row in enumerate(rows) if rank_key(row[1]) == rank_key(result))
-                self.source_text(str(rank), 960, y, 15, brown)
-                self.source_text(name, 1095, y, 15, brown, width=160)
-                self.source_text(format_grade(result), 1260, y, 15, brown, width=150)
+                self.source_text(str(rank), rank_column_x, y, 15, brown)
+                self.source_text(name, name_column_x, y, 15, brown, width=160)
+                self.source_text(format_grade(result), score_column_x, y, 15, brown, width=150)
             pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
             if pages > 1:
                 self.source_text('<', 1000, 680, 15, dark)
