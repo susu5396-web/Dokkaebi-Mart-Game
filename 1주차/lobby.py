@@ -25,19 +25,27 @@ def rounded_box(rect, color, radius=14):
     base_rounded_box(screen_rect(rect), color, radius)
 
 
-STAGE_ONE = (135, 164, 139, 220)
-STAGE_TWO = (286, 164, 135, 220)
-PLAY = (312, 26, 176, 58)
+def native_hitbox(cx, cy, width, height):
+    """950×622 화면의 버튼 위치를 게임 입력 좌표로 변환한다."""
+    return ((cx - width / 2) * WIDTH / 950,
+            (cy - height / 2) * HEIGHT / 622,
+            width * WIDTH / 950, height * HEIGHT / 622)
+
+
+STAGE_ONE = native_hitbox(216, 305, 138, 244)
+STAGE_TWO = native_hitbox(356, 305, 138, 244)
+PLAY = native_hitbox(475, 55, 210, 56)
 HEADER_MARKET = (16, 493, 548, 103)
 ACCOUNT_PANEL = (576, 498, 208, 94)
-LOGOUT = (660, 538, 58, 33)
-QUIT = (722, 538, 49, 33)
+LOGOUT = native_hitbox(819, 553, 93, 47)
+QUIT = native_hitbox(904, 553, 70, 47)
 PREVIEW = (594, 60, 176, 26)
 RETURN = (270, 142, 260, 48)
-RANK_TABS = {1: (500, 373, 87, 28), 2: (587, 373, 88, 28)}
-RANK_PREVIOUS = (501, 185, 30, 25)
-RANK_NEXT = (664, 185, 30, 25)
-RANK_PAGE_SIZE = 4
+RANK_TABS = {1: native_hitbox(650, 429, 91, 36),
+             2: native_hitbox(746, 429, 91, 36)}
+RANK_PREVIOUS = native_hitbox(665, 129, 36, 26)
+RANK_NEXT = native_hitbox(731, 129, 36, 26)
+RANK_PAGE_SIZE = 8
 
 CREAM = (255, 251, 237)
 BORDER = (145, 165, 132)
@@ -80,6 +88,11 @@ class LobbyUI:
         }
         menu_dir = Path(__file__).resolve().parents[1] / 'assets' / 'menu'
         self.start_button = load_ui_image(menu_dir / 'nickname_back_blank.png')
+        start_dir = Path(__file__).resolve().parent / 'start assets'
+        self.wagon_background = load_ui_image(start_dir / 'start-scene-bg-market.png')
+        self.wagon_sign = load_ui_image(start_dir / 'start-title-plaque.png')
+        self.wagon_logo = load_ui_image(start_dir / 'start-title.png')
+        self.wagon_lock = load_ui_image(LOBBY_ASSET_DIR / 'lock_icon.png')
         layer_dir = menu_dir / 'layers'
         self.layers = {
             name: load_ui_image(layer_dir / (name + '.png'))
@@ -91,6 +104,11 @@ class LobbyUI:
                          'curtain_left', 'curtain_right', 'rank_empty_icon',
                          'lantern_glow', 'stage_accent_1', 'stage_accent_2',
                          'stage_unlocked_button')
+        }
+        self.wagon_layers = {
+            name: load_ui_image(layer_dir / (name + '.png'))
+            for name in ('wagon_stage_frame', 'wagon_stage_card',
+                         'wagon_stage_selected', 'wagon_ranking')
         }
 
     def art(self, name, rect, stretch=False, silhouette=False, tint=None):
@@ -204,12 +222,74 @@ class LobbyUI:
         return None
 
     def draw(self, mouse):
-        self.draw_concept(mouse)
+        self.draw_wagon_lobby(mouse)
 
     def update(self, dt, mouse):
         self.time += min(dt, 0.05)
         target = 1.06 if inside(*mouse, PLAY) else 1.0
         self.play_scale += (target - self.play_scale) * min(1.0, dt * 16)
+
+    def wagon_text(self, label, x, y, size=18, color=(76, 45, 27), max_width=None):
+        font = self.fonts[size]
+        if max_width:
+            for candidate in range(size, 11, -1):
+                font = self.fonts[candidate]
+                if text_width(font, label) <= max_width:
+                    break
+        font.draw(x - text_width(font, label) / 2, y, label, color)
+
+    def draw_wagon_lobby(self, mouse):
+        self.wagon_background.draw(475, 289, 950, 622)
+        self.wagon_sign.draw(145, 550, 240, 100)
+        self.wagon_logo.draw(145, 545, 250, 75)
+
+        # 카드·도깨비·선택 테두리는 각각 독립적으로 그려 상태 변화가 판 크기에 영향을 주지 않는다.
+        card = self.wagon_layers['wagon_stage_card']
+        for x in (216, 356):
+            card.draw(x, 305, 140, 244)
+        self.wagon_layers['wagon_stage_frame'].draw(286, 315, 390, 390)
+        self.layers['dokkaebi_green'].draw(216, 315, 113, 103)
+        for x in (335, 376):
+            name = 'dokkaebi_green' if self.session.stage2_unlocked else 'dokkaebi_grey'
+            self.layers[name].draw(x, 316, 60, 56)
+        if not self.session.stage2_unlocked:
+            self.wagon_lock.draw(356, 273, 42, 46)
+        if self.session.selected_stage in (1, 2):
+            selected_x = 216 if self.session.selected_stage == 1 else 356
+            self.wagon_layers['wagon_stage_selected'].draw(selected_x, 305, 144, 248)
+        self.wagon_text('1단계', 216, 230, 19)
+        self.wagon_text('2단계', 356, 230, 19)
+
+        self.wagon_layers['wagon_ranking'].draw(695, 315, 312, 409)
+        for stage, x in ((1, 650), (2, 746)):
+            if stage == self.ranking_stage:
+                base_rounded_box((x - 35, 417, 70, 24), (165, 200, 173), 10)
+            self.wagon_text(f'{stage}단계', x, 429, 17)
+        rows = self.session.records.ranking(self.ranking_stage)
+        start = self.ranking_page * RANK_PAGE_SIZE
+        for index, (name, result) in enumerate(rows[start:start + RANK_PAGE_SIZE]):
+            y = 394 - index * 27
+            self.wagon_text(name, 665, y, 15, max_width=130)
+            self.wagon_text(format_grade(result), 765, y, 13, max_width=75)
+        if not rows:
+            self.wagon_text('아직 완료 기록이 없어요', 695, 298, 17)
+        pages = max(1, (len(rows) + RANK_PAGE_SIZE - 1) // RANK_PAGE_SIZE)
+        if pages > 1:
+            self.wagon_text('<', 665, 129, 15)
+            self.wagon_text(f'{self.ranking_page + 1}/{pages}', 695, 129, 14)
+            self.wagon_text('>', 731, 129, 15)
+
+        self.layers['logout'].draw(819, 553, 93, 47)
+        self.layers['quit'].draw(904, 553, 70, 47)
+        self.wagon_text('로그아웃', 819, 553, 14, (34, 77, 72))
+        self.wagon_text('종료', 904, 553, 14, (34, 77, 72))
+        self.start_button.draw(475, 55, round(210 * self.play_scale),
+                               round(56 * self.play_scale))
+        self.wagon_text('게임시작', 475, 55, 27)
+        if self.message:
+            self.wagon_text(self.message, 475, 102, 17, (255, 243, 220), max_width=460)
+        if self.development_mode:
+            self.button(PREVIEW, '엔딩 미리보기', mouse, size=13)
 
     def draw_layer(self, name, box, scale=1.0):
         left, top, right, bottom = box
