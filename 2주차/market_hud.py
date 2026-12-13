@@ -74,7 +74,8 @@ class MarketHUD:
         art.draw('week4/topview/ui/parchment_sidebar',
                  (VIEW_W, 0, SCREEN_W - VIEW_W, SCREEN_H), fit=False)
         art.draw('week4/topview/ui/market_green_border',
-                 (0, 0, VIEW_W, SCREEN_H), fit=False)
+                 (0, 0, VIEW_W, SCREEN_H), fit=False,
+                 color_mod=(232, 242, 235))
         # 천장 테두리 아래, 플레이 영역 중앙에 간결한 상태 표시줄을 배치한다.
         sign_w, sign_h = 680, 60
         sign_x, sign_y = (VIEW_W - sign_w) / 2, 58

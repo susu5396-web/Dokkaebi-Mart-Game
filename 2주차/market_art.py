@@ -95,7 +95,7 @@ class Art:
                                      if im.mode == 'RGBA' else (0, 0, im.width, im.height))
         return self.images[name]
 
-    def draw(self, name, rect, trim=False, fit=True):
+    def draw(self, name, rect, trim=False, fit=True, color_mod=None):
         image = self.image(name)
         bounds = self.bounds[name] if trim else (0, 0, image.w, image.h)
         a, b, c, d = bounds
@@ -126,7 +126,13 @@ class Art:
                 self.thumbnails[key] = p.Image(texture)
             p.SDL_RenderCopy(renderer(), self.thumbnails[key].texture, None, ctypes.byref(dst))
             return
-        p.SDL_RenderCopy(renderer(), image.texture, ctypes.byref(src), ctypes.byref(dst))
+        if color_mod is not None:
+            p.SDL_SetTextureColorMod(image.texture, *color_mod)
+        try:
+            p.SDL_RenderCopy(renderer(), image.texture, ctypes.byref(src), ctypes.byref(dst))
+        finally:
+            if color_mod is not None:
+                p.SDL_SetTextureColorMod(image.texture, 255, 255, 255)
 
     def font(self, size, bold=False, regular=False):
         key = size, bold, regular
