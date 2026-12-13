@@ -88,7 +88,8 @@ class LobbyUI:
                          'stage_selected_2', 'ranking', 'ready_button',
                          'logout', 'quit', 'dokkaebi_green', 'dokkaebi_grey',
                          'curtain_left', 'curtain_right', 'rank_empty_icon',
-                         'lantern_glow')
+                         'lantern_glow', 'stage_accent_1', 'stage_accent_2',
+                         'stage_unlocked_button')
         }
 
     def art(self, name, rect, stretch=False, silhouette=False, tint=None):
@@ -186,10 +187,10 @@ class LobbyUI:
             if not self.session.choose_stage(2):
                 self.message = "1단계를 완료하면 선택할 수 있습니다."
             else:
-                self.message = "2단계를 선택했습니다."
+                self.message = ""
         elif inside(x, y, STAGE_ONE):
             self.session.choose_stage(1)
-            self.message = "1단계가 선택됐어요. 준비완료를 눌러 주세요."
+            self.message = ""
         elif inside(x, y, PLAY):
             if self.session.selected_stage is None:
                 self.message = "먼저 플레이할 스테이지를 선택해 주세요."
@@ -218,6 +219,31 @@ class LobbyUI:
             round((bottom - top) * 622 / 1014 * scale),
         )
 
+    def draw_flag(self, name, box):
+        """Wave the fabric in narrow strips while keeping its left edge fixed."""
+        left, top, right, bottom = box
+        image = self.layers[name]
+        segments = 28
+        target_x = left * 950 / 1550
+        target_y = 600 - (top + bottom) * 622 / 2028
+        target_w = (right - left) * 950 / 1550
+        target_h = (bottom - top) * 622 / 1014
+        for index in range(segments):
+            start = index / segments
+            end = (index + 1) / segments
+            middle = (start + end) / 2
+            source_left = round(start * image.w)
+            source_right = round(end * image.w)
+            source_w = max(1, source_right - source_left)
+            distance = 1 - middle if name == 'curtain_right' else middle
+            wave = distance * distance
+            horizontal = sin(self.time * 1.9 + distance * 4.5) * 5 * wave
+            vertical = sin(self.time * 2.1 + distance * 5.2) * 4 * wave
+            image.clip_draw(source_left, 0, source_w, image.h,
+                            target_x + middle * target_w + horizontal,
+                            target_y + vertical,
+                            round(target_w / segments + 1), round(target_h))
+
     def source_text(self, label, x, y, size, color=NAVY, width=None):
         font = self.art_fonts[min(36, size)]
         max_width = width * 950 / 1550 if width else None
@@ -239,24 +265,15 @@ class LobbyUI:
         self.draw_layer('lantern_glow', (-25, 80, 180, 310))
         self.draw_layer('lantern_glow', (1380, 75, 1585, 305))
         glow.opacify(1.0)
-        for name, box, phase in (
-            ('curtain_left', (95, 95, 370, 300), 0),
-            ('curtain_right', (1250, 130, 1475, 330), 1.7),
-        ):
-            left, top, right, bottom = box
-            sway = sin(self.time * 1.25 + phase) * 2.0
-            self.draw_layer(name, (left + sway, top, right + sway, bottom))
+        self.draw_flag('curtain_left', (95, 95, 370, 300))
+        self.draw_flag('curtain_right', (1250, 130, 1475, 330))
         self.draw_layer('banner', (455, 132, 1080, 230))
-        if self.session.selected_stage is None and self.session.stage2_unlocked:
-            self.draw_layer('stage_unselected_unlocked', (185, 230, 865, 800))
-        elif self.session.selected_stage is None:
-            self.draw_layer('stage_unselected', (195, 229, 870, 810))
-        elif self.session.selected_stage == 2:
-            self.draw_layer('stage_selected_2', (210, 240, 855, 800))
-        elif self.session.stage2_unlocked:
-            self.draw_layer('stage_selected_1_unlocked', (185, 230, 865, 800))
-        else:
-            self.draw_layer('stage_selected_1', (195, 229, 870, 810))
+        stage_box = (195, 229, 870, 810)
+        self.draw_layer('stage_unselected', stage_box)
+        if self.session.stage2_unlocked:
+            self.draw_layer('stage_unlocked_button', stage_box)
+        if self.session.selected_stage is not None:
+            self.draw_layer(f'stage_accent_{self.session.selected_stage}', stage_box)
         self.draw_layer('ranking', (875, 228, 1390, 812))
         self.draw_layer('dokkaebi_green', (295, 400, 510, 595))
         if self.session.stage2_unlocked:
@@ -271,32 +288,22 @@ class LobbyUI:
         dark = (34, 77, 72)
         brown = (89, 54, 35)
         cream = (255, 242, 211)
-        # The three painted stage frames have slightly different inner spacing.
-        # Keep captions centred on their own plaques in every selection state.
-        if self.session.selected_stage == 2:
-            stage_header_y, card_y, item_y, choice_y = 306, 389, 639, 698
-            stage_header_x = 537
-        elif self.session.selected_stage is None and self.session.stage2_unlocked:
-            stage_header_y, card_y, item_y, choice_y = 275, 373, 630, 691
-            stage_header_x = 530
-        elif self.session.stage2_unlocked:
-            stage_header_y, card_y, item_y, choice_y = 289, 373, 630, 691
-            stage_header_x = 545
-        else:
-            stage_header_y, card_y, item_y, choice_y = 275, 373, 630, 691
-            stage_header_x = 545
-        self.source_text('오늘의 장보기 준비', 775, 175, 20, dark)
-        self.source_text('스테이지 선택', stage_header_x, stage_header_y, 23, dark)
-        self.source_text('장보기 성공 순위', 1145, 275, 22, dark)
-        self.source_text('1단계', 397, card_y, 18, dark)
-        self.source_text('2단계', 685, card_y, 18, cream)
-        self.source_text('도깨비 1마리', 400, item_y, 17, brown)
-        self.source_text('도깨비 2마리', 686, item_y, 17, brown)
+        # All stage variants share one outer box. Text follows the plaque centres.
+        stage_header_x = 532
+        stage_header_y = 277
+        card_y, item_y, choice_y = 375, 632, 692
+        self.source_text('오늘의 장보기 준비', 775, 177, 18, dark)
+        self.source_text('스테이지 선택', stage_header_x, stage_header_y + 7, 20, dark)
+        self.source_text('장보기 성공 순위', 1132, 284, 19, dark)
+        self.source_text('1단계', 397, card_y + 2, 16, dark)
+        self.source_text('2단계', 685, card_y + 2, 16, cream)
+        self.source_text('도깨비 1마리', 400, item_y + 2, 15, brown)
+        self.source_text('도깨비 2마리', 686, item_y + 2, 15, brown)
         self.source_text('선택됨' if self.session.selected_stage == 1 else '선택 가능',
-                         397, choice_y, 16, dark)
+                         397, choice_y + 2, 14, dark)
         self.source_text('선택됨' if self.session.selected_stage == 2 else
                          '선택 가능' if self.session.stage2_unlocked else '1단계 완료 후 해금',
-                         685, choice_y, 14, dark if self.session.stage2_unlocked else cream,
+                         685, choice_y + 2, 13, dark if self.session.stage2_unlocked else cream,
                          width=205)
         if self.ranking_stage == 2:
             rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
@@ -316,7 +323,7 @@ class LobbyUI:
         best = self.session.records.best(self.ranking_stage, self.session.nickname)
         self.source_text(format_grade(best) if best is not None else '미완료',
                          1237, 716, 12, brown, width=145)
-        self.source_text('준비완료', 775, 879, round(35 * self.play_scale), dark)
+        self.source_text('준비완료', 775, 890, round(30 * self.play_scale), dark)
         self.source_text('로그아웃', 1332, 80, 13, dark)
         self.source_text('종료', 1447, 80, 13, dark)
         if rows:
@@ -333,7 +340,7 @@ class LobbyUI:
                 self.source_text(f'{self.ranking_page + 1} / {pages}', 1150, 680, 13, dark)
                 self.source_text('>', 1310, 680, 15, dark)
         if self.message:
-            self.text(self.message, 400, 115, 13, (108, 48, 39), center=True, max_width=650)
+            self.source_text(self.message, 775, 811, 16, (255, 248, 220), width=920)
         if self.development_mode:
             self.button(PREVIEW, '엔딩 미리보기', mouse, size=13)
 

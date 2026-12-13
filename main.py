@@ -128,6 +128,7 @@ class Game:
             self.nickname_ui.value = ""
             self.nickname_ui.saved_name = ""
             self.nickname_ui.error = ""
+            self.nickname_ui.enter()
             self.nickname_ui.focus(True)
         elif self.scene == "title":
             self.session.reset()
@@ -194,6 +195,8 @@ class Game:
     def update(self, dt):
         if self.scene == 'title':
             self.title_scene.update(dt)
+        elif self.scene == 'nickname':
+            self.nickname_ui.update(dt)
         if self.fade_phase is not None:
             self.fade_time += dt
             if self.fade_phase == 'out' and self.fade_time >= FADE_OUT:
