@@ -1,4 +1,5 @@
 """개별 PNG를 조합하는 로비와 스테이지·엔딩 미리보기 화면."""
+import ctypes
 import json
 from math import sin
 from pathlib import Path
@@ -88,12 +89,12 @@ class LobbyUI:
         layer_dir = menu_dir / 'layers'
         self.layers = {
             name: load_ui_image(layer_dir / (name + '.png'))
-            for name in ('background', 'banner', 'stage_unselected',
+            for name in ('background', 'banner', 'stage_unselected', 'stage_clean',
                          'stage_unselected_unlocked', 'stage_selected_1',
                          'stage_selected_1_unlocked',
                          'stage_selected_2', 'ranking', 'ready_button',
                          'logout', 'quit', 'dokkaebi_green', 'dokkaebi_grey',
-                         'curtain_left', 'curtain_right', 'rank_empty_icon',
+                         'rank_empty_icon',
                          'lantern_glow', 'stage_accent_1', 'stage_accent_2',
                          'stage_unlocked_button')
         }
@@ -292,38 +293,34 @@ class LobbyUI:
         )
 
     def draw_selected_stage_card(self, stage):
-        """원래 판의 명패·카드 중심에 선택 테두리만 겹친다."""
+        """선택 테두리만 남기고 기존 그림 속 구름·하단 UI는 지운다."""
         if stage == 1:
             self.layers['stage_selected_1'].clip_draw(
                 55, 51, 295, 420, 404 * 950 / 1550, 263, 181, 257)
+            interior = pico2d.SDL_Rect(178, 257, 137, 186)
         else:
             self.layers['stage_selected_2'].clip_draw(
                 580, 85, 560, 760, 698 * 950 / 1550, 259, 190, 254)
+            interior = pico2d.SDL_Rect(361, 257, 136, 186)
+        renderer = pico2d.open_canvas.__globals__['renderer']
+        pico2d.SDL_RenderSetClipRect(renderer, ctypes.byref(interior))
+        try:
+            self.draw_layer('stage_clean', (195, 229, 870, 810))
+        finally:
+            pico2d.SDL_RenderSetClipRect(renderer, None)
 
-    def draw_flag(self, name, box):
-        """Wave the fabric in narrow strips while keeping its left edge fixed."""
-        left, top, right, bottom = box
-        image = self.layers[name]
-        segments = 28
-        target_x = left * 950 / 1550
-        target_y = 600 - (top + bottom) * 622 / 2028
-        target_w = (right - left) * 950 / 1550
-        target_h = (bottom - top) * 622 / 1014
-        for index in range(segments):
-            start = index / segments
-            end = (index + 1) / segments
-            middle = (start + end) / 2
-            source_left = round(start * image.w)
-            source_right = round(end * image.w)
-            source_w = max(1, source_right - source_left)
-            distance = 1 - middle if name == 'curtain_right' else middle
-            wave = distance * distance
-            horizontal = sin(self.time * 1.9 + distance * 4.5) * 5 * wave
-            vertical = sin(self.time * 2.1 + distance * 5.2) * 4 * wave
-            image.clip_draw(source_left, 0, source_w, image.h,
-                            target_x + middle * target_w + horizontal,
-                            target_y + vertical,
-                            round(target_w / segments + 1), round(target_h))
+    def draw_stage_plaque(self, selected_stage):
+        """두 명패를 동일한 중립색으로 두고 선택된 명패만 초록색으로 바꾼다."""
+        image = self.layers['stage_clean']
+        green = (269, image.h - 335, 314, 95)
+        brown = (865, image.h - 335, 314, 95)
+        first_x, second_x = 404 * 950 / 1550, 698 * 950 / 1550
+        y = 370
+        image.clip_draw(*brown, first_x, y, 95, 30)
+        if selected_stage == 1:
+            image.clip_draw(*green, first_x, y, 95, 30)
+        elif selected_stage == 2:
+            image.clip_draw(*green, second_x, y, 95, 30)
 
     def source_text(self, label, x, y, size, color=NAVY, width=None):
         font = self.art_fonts[min(36, size)]
@@ -346,16 +343,13 @@ class LobbyUI:
         self.draw_layer('lantern_glow', (-25, 80, 180, 310))
         self.draw_layer('lantern_glow', (1380, 75, 1585, 305))
         glow.opacify(1.0)
-        self.draw_flag('curtain_left', (95, 95, 370, 300))
-        self.draw_flag('curtain_right', (1250, 130, 1475, 330))
         self.draw_layer('banner', (455, 132, 1080, 230))
         stage_box = (195, 229, 870, 810)
         # 판과 명패는 모든 선택 상태에서 같은 에셋·좌표를 사용한다.
-        self.draw_layer('stage_unselected', stage_box)
-        if self.session.stage2_unlocked:
-            self.draw_layer('stage_unlocked_button', stage_box)
+        self.draw_layer('stage_clean', stage_box)
         if self.session.selected_stage in (1, 2):
             self.draw_selected_stage_card(self.session.selected_stage)
+        self.draw_stage_plaque(self.session.selected_stage)
         self.draw_layer('ranking', (875, 228, 1390, 812))
         self.draw_layer('dokkaebi_green', (295, 400, 510, 595))
         if self.session.stage2_unlocked:
@@ -374,21 +368,15 @@ class LobbyUI:
         # Centres measured from the blank plaques in stage_unselected.png.
         stage_header_x = 542
         stage_header_y = 277
-        card_y, item_y, choice_y = 375, 650, 708
+        card_y = 375
         first_card_x, second_card_x = 404, 698
         self.source_text('오늘의 장보기 준비', 768, 177, 18, dark)
         self.source_text('스테이지 선택', stage_header_x, stage_header_y + 7, 20, dark)
         self.source_text('장보기 성공 순위', 1148, 284, 19, dark)
-        self.source_text('1단계', first_card_x, card_y + 2, 16, dark)
-        self.source_text('2단계', second_card_x, card_y + 2, 16, cream)
-        self.source_text('도깨비 1마리', first_card_x, item_y + 2, 15, brown)
-        self.source_text('도깨비 2마리', second_card_x, item_y + 2, 15, brown)
-        self.source_text('선택됨' if self.session.selected_stage == 1 else '선택 가능',
-                         first_card_x, choice_y + 2, 14, dark)
-        self.source_text('선택됨' if self.session.selected_stage == 2 else
-                         '선택 가능' if self.session.stage2_unlocked else '1단계 완료 후 해금',
-                         second_card_x, choice_y + 2, 13, dark if self.session.stage2_unlocked else cream,
-                         width=205)
+        self.source_text('1단계', first_card_x, card_y + 2, 16,
+                         dark if self.session.selected_stage == 1 else cream)
+        self.source_text('2단계', second_card_x, card_y + 2, 16,
+                         dark if self.session.selected_stage == 2 else cream)
         if self.ranking_stage == 2:
             rounded_box((502, 374, 84, 25), (246, 232, 203), 8)
             rounded_box((590, 374, 83, 25), (159, 195, 181), 8)
