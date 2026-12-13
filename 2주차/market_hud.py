@@ -89,7 +89,7 @@ class MarketHUD:
             shade = tuple(round(a * (1 - t) + b * t)
                           for a, b in zip((252, 232, 194), (91, 119, 44)))
             box((sign_x + offset, sign_y + 9, min(3, sign_w - 9 - offset), sign_h - 18), shade)
-        art.draw('week4/topview/ui/status_clock_clear',
+        art.draw('week4/topview/ui/status_clock_lobby',
                  (sign_x + 23, sign_y + 8, 45, 45), trim=True)
         rounded((sign_x + 87, sign_y + 17, 292, 27), (114, 73, 36), 13)
         rounded((sign_x + 91, sign_y + 21, 284, 19), (57, 65, 35), 9)
