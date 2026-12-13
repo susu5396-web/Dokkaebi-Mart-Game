@@ -291,6 +291,16 @@ class LobbyUI:
             round((bottom - top) * 622 / 1014 * scale),
         )
 
+    def draw_selected_stage_card(self, stage):
+        """Show the ornate selected card without replacing the fixed outer panel."""
+        if stage == 1:
+            # Crop the first arched card from the original selected artwork.
+            self.layers['stage_selected_1'].clip_draw(
+                55, 51, 295, 420, 404 * 950 / 1550, 263, 181, 257)
+        else:
+            self.layers['stage_selected_2'].clip_draw(
+                580, 85, 560, 760, 698 * 950 / 1550, 259, 190, 254)
+
     def draw_flag(self, name, box):
         """Wave the fabric in narrow strips while keeping its left edge fixed."""
         left, top, right, bottom = box
@@ -345,7 +355,7 @@ class LobbyUI:
         if self.session.stage2_unlocked:
             self.draw_layer('stage_unlocked_button', stage_box)
         if self.session.selected_stage is not None:
-            self.draw_layer(f'stage_accent_{self.session.selected_stage}', stage_box)
+            self.draw_selected_stage_card(self.session.selected_stage)
         self.draw_layer('ranking', (875, 228, 1390, 812))
         self.draw_layer('dokkaebi_green', (295, 400, 510, 595))
         if self.session.stage2_unlocked:
